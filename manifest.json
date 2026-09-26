@@ -1,0 +1,75 @@
+{
+  "manifest_version": 3,
+  "name": "Workbench for Odoo",
+  "version": "1.0.0",
+  "description": "Debug, demo and time-track inside the Odoo web client: performance watch, guided demo replay and one-click timesheets.",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "tabs",
+    "sidePanel",
+    "debugger",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://*/web*",
+    "https://*/odoo*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "action": {
+    "default_title": "Open Workbench for Odoo",
+    "default_popup": "src/ui/popup/index.html"
+  },
+  "background": {
+    "service_worker": "src/background/serviceWorker.ts",
+    "type": "module"
+  },
+  "side_panel": {
+    "default_path": "src/ui/sidepanel/index.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*/web*",
+        "https://*/odoo*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": [
+        "src/content/contentScript.ts"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://odoo-workbench.vercel.app/s*"
+      ],
+      "js": [
+        "src/content/sharePage.ts"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icons/16.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "short_name": "Odoo Workbench",
+  "minimum_chrome_version": "116",
+  "commands": {
+    "open-workbench-panel": {
+      "suggested_key": {
+        "default": "Alt+Shift+O"
+      },
+      "description": "Open the Workbench side panel"
+    },
+    "toggle-debug": {
+      "suggested_key": {
+        "default": "Alt+Shift+D"
+      },
+      "description": "Start/stop Debug Watch on this tab"
+    }
+  }
+}

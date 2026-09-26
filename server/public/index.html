@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Workbench for Odoo</title>
+<meta name="description" content="Debug, demo and time-track inside the Odoo web client. A Chrome extension for Odoo developers and consultants.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23714b67'/><text x='50' y='66' font-size='50' text-anchor='middle' fill='white'>⚙</text></svg>">
+<style>
+:root{--bg:#faf8fb;--fg:#1e1b2e;--muted:#5d5670;--card:#fff;--line:#e7e1ea;--brand:#714b67;--brand-2:#875a7b;--accent:#0e7490}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121018;--fg:#ece8f1;--muted:#a59db3;--card:#1b1823;--line:#2c2736;--brand:#b07aa1;--brand-2:#c792b8;--accent:#22a5c3}}
+:root[data-theme="dark"]{--bg:#121018;--fg:#ece8f1;--muted:#a59db3;--card:#1b1823;--line:#2c2736;--brand:#b07aa1;--brand-2:#c792b8;--accent:#22a5c3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+header{display:flex;align-items:center;justify-content:space-between;padding:20px 0}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700}
+.logo span{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--brand);color:#fff}
+nav a{color:var(--muted);text-decoration:none;margin-left:18px;font-size:14px}
+.hero{padding:56px 0 40px;text-align:center}
+.hero h1{font-size:clamp(32px,6vw,54px);line-height:1.1;margin:0 0 16px;letter-spacing:-.02em}
+.hero h1 em{font-style:normal;color:var(--brand)}
+.hero p{max-width:640px;margin:0 auto 28px;color:var(--muted);font-size:18px}
+.btn{display:inline-block;padding:12px 22px;border-radius:999px;font-weight:600;text-decoration:none;margin:4px}
+.btn.primary{background:var(--brand);color:#fff}.btn.primary:hover{background:var(--brand-2)}
+.btn.ghost{border:1px solid var(--line);color:var(--fg)}
+.note{font-size:13px;color:var(--muted);margin-top:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:24px 0 56px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.card h3{margin:6px 0 6px;font-size:17px}.card p{margin:0;color:var(--muted);font-size:14px}
+.ico{font-size:24px}
+h2{text-align:center;font-size:28px;margin:0 0 8px}
+.sub{text-align:center;color:var(--muted);margin:0 0 24px}
+.price{font-size:30px;font-weight:700;margin:6px 0}.price small{font-size:14px;color:var(--muted);font-weight:500}
+.steps{margin:12px 0 0;padding-left:22px;color:var(--muted)}.steps li{margin:8px 0}.steps b{color:var(--fg)}
+.card ul{padding-left:18px;margin:12px 0 0;color:var(--muted);font-size:14px}
+.card.featured{border:2px solid var(--brand)}
+.tag{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--brand)}
+footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--muted);font-size:13px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+footer a{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><span>⚙</span> Workbench for Odoo</div>
+    <nav><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="/privacy">Privacy</a></nav>
+  </header>
+
+  <section class="hero">
+    <h1>Build, debug and demo Odoo <em>faster and safer</em></h1>
+    <p>A Chrome extension for Odoo developers and consultants. Inspect pages, watch runtime performance, replay demos and turn your working time into timesheets, all inside the Odoo web client.</p>
+    <a class="btn primary" href="https://whop.com/orbit-website-flax-vercel-app/odoo-workbench/">Get Workbench</a>
+    <a class="btn ghost" href="#pricing">See pricing</a>
+    <p class="note">Chrome Web Store listing coming soon · Works with Odoo 16, 17, 18 (Online, Odoo.sh, self-hosted)</p>
+  </section>
+
+  <section id="start" class="card" style="margin:8px 0 32px">
+    <h2 style="text-align:left;font-size:22px">Get started in 3 steps</h2>
+    <ol class="steps">
+      <li><b>Pin it.</b> Click the puzzle icon 🧩 in Chrome's toolbar and pin <b>Workbench for Odoo</b>.</li>
+      <li><b>Open Odoo.</b> Log in to your Odoo (or reload the tab if it was already open). A ⚙ button appears in the bottom-right corner.</li>
+      <li><b>Click ⚙ or press Alt+Shift+O.</b> The side panel opens with a 30-second tour. Try <b>Inspect fields</b> first.</li>
+    </ol>
+  </section>
+
+  <section id="features" class="grid">
+    <div class="card"><div class="ico">🔍</div><h3>Field inspector</h3><p>Hover any field, column or button to see its technical name, and click to copy it. You also get the model, record ID and XML ID without developer mode.</p></div>
+    <div class="card"><div class="ico">🐞</div><h3>Debug Watch</h3><p>One click to find slow RPCs, failed requests, console errors, long tasks, low FPS and DOM bloat, ranked by severity.</p></div>
+    <div class="card"><div class="ico">⚡</div><h3>Peak Performance</h3><p>Live performance score, leak detection and an AI diagnosis through your own redacted gateway.</p></div>
+    <div class="card"><div class="ico">🎬</div><h3>Demo Flow</h3><p>Record a demo path once, then replay it step by step with highlights and a wrong-database safety rail.</p></div>
+    <div class="card"><div class="ico">⏱</div><h3>MicroLog</h3><p>A context-aware timer that knows which task you're on, then pushes to Odoo timesheets in one click.</p></div>
+  </section>
+
+  <section id="pricing">
+    <h2>Pricing</h2>
+    <p class="sub">Start free. Upgrade when your team needs more.</p>
+    <div class="grid">
+      <div class="card"><span class="tag">Starter</span><div class="price">$0</div><p>For trying it on your own Odoo.</p>
+        <ul><li>Field inspector &amp; record info (model, ID, XML ID)</li><li>One-click developer mode</li><li>Debug Watch &amp; offline diagnostics</li><li>5 guided demos · 3 share links every 5 days</li><li>Time tracker &amp; daily summary</li></ul></div>
+      <div class="card featured"><span class="tag">Pro</span><div class="price">$6 <small>/ month</small></div><p>For developers who debug every day.</p>
+        <ul><li>Full debugging suite</li><li>Live performance monitoring</li><li>Unlimited demos &amp; share links</li><li>AI diagnosis · priority support</li></ul></div>
+      <div class="card"><span class="tag">Team</span><div class="price">$20 <small>/ month</small></div><p>For Odoo partners and in-house teams of up to 5 people.</p>
+        <ul><li>Everything in Pro, for up to 5 people</li><li>Push tracked time to Odoo timesheets</li><li>Shared workspaces &amp; admin controls</li><li>Onboarding</li></ul></div>
+      <div class="card"><span class="tag">Enterprise</span><div class="price">Custom</div><p>For larger organisations.</p>
+        <ul><li>More than 5 people</li><li>SSO &amp; advanced permissions</li><li>SLA support</li><li>Custom integrations</li></ul></div>
+    </div>
+    <p style="text-align:center"><a class="btn primary" href="https://whop.com/checkout/plan_Z7cXSvdowu5nC">Get Pro · $6/mo</a> <a class="btn ghost" href="https://whop.com/checkout/plan_OKogs6k2IrSss">Get Team · $20/mo</a></p>
+  </section>
+
+  <footer>
+    <span>Local-first: no cookies or passwords are ever stored. Not affiliated with or endorsed by Odoo S.A.</span>
+    <span><a href="/privacy">Privacy policy</a></span>
+  </footer>
+</div>
+</body>
+</html>

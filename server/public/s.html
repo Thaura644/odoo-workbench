@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shared Odoo Demo</title>
+<meta name="description" content="A guided Odoo demo shared with Workbench for Odoo. Open it to replay it step by step in your Odoo.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23714b67'/><text x='50' y='66' font-size='50' text-anchor='middle' fill='white'>⚙</text></svg>">
+<style>
+:root{--bg:#faf8fb;--fg:#1e1b2e;--muted:#5d5670;--card:#fff;--line:#e7e1ea;--brand:#714b67;--brand-2:#875a7b;--ok:#15803d;--err:#b91c1c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121018;--fg:#ece8f1;--muted:#a59db3;--card:#1b1823;--line:#2c2736;--brand:#b07aa1;--brand-2:#c792b8;--ok:#4ade80;--err:#f87171}}
+:root[data-theme="dark"]{--bg:#121018;--fg:#ece8f1;--muted:#a59db3;--card:#1b1823;--line:#2c2736;--brand:#b07aa1;--brand-2:#c792b8;--ok:#4ade80;--err:#f87171}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 48px}
+header{display:flex;align-items:center;gap:10px;padding:20px 0;font-weight:700}
+header span{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--brand);color:#fff}
+header a{color:inherit;text-decoration:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--brand)}
+h1{margin:6px 0 4px;font-size:clamp(24px,5vw,34px);line-height:1.2}
+.meta{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.cta{margin-top:20px;display:flex;flex-direction:column;gap:10px}
+.btn{display:inline-block;border:0;cursor:pointer;padding:13px 22px;border-radius:999px;font:600 15px system-ui;text-decoration:none;text-align:center}
+.btn.primary{background:var(--brand);color:#fff}.btn.primary:hover{background:var(--brand-2)}
+.btn:disabled{opacity:.6;cursor:progress}
+details{font-size:14px;color:var(--muted)}
+details input{width:100%;margin-top:6px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:14px system-ui}
+#owb-status{font-size:14px;min-height:1.2em}
+#owb-status[data-tone="ok"]{color:var(--ok)}#owb-status[data-tone="error"]{color:var(--err)}
+.install{border:1px dashed var(--line);border-radius:14px;padding:16px;font-size:14px;color:var(--muted)}
+.install b{color:var(--fg)}
+ol.steps{list-style:none;counter-reset:s;margin:24px 0 0;padding:0}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:32px 1fr;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+ol.steps li::before{content:counter(s);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--line);font:700 12px system-ui;color:var(--muted)}
+.t{font-weight:600}.h{font-size:13px;color:var(--muted)}.say{margin-top:4px;font-size:13px;font-style:italic;color:var(--brand)}
+.error{color:var(--err)}
+[data-when]{display:none}
+html[data-owb="installed"] [data-when="installed"],html:not([data-owb="installed"]) [data-when="missing"]{display:block}
+footer{margin-top:28px;font-size:12px;color:var(--muted);text-align:center}
+footer a{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><a href="/"><span>⚙</span></a><a href="/">Workbench for Odoo</a></header>
+
+  <main class="card" id="demo">
+    <div class="eyebrow">Shared Odoo demo</div>
+    <h1 id="title">Loading demo…</h1>
+    <div class="meta" id="meta"></div>
+
+    <div class="cta">
+      <div data-when="installed">
+        <button class="btn primary" id="owb-import" type="button">▶ Open in Odoo &amp; start guided replay</button>
+        <details style="margin-top:10px">
+          <summary>Use a different Odoo site</summary>
+          <input id="owb-origin" type="url" placeholder="https://your-company.odoo.com" autocomplete="url">
+        </details>
+        <p id="owb-status" role="status"></p>
+      </div>
+      <div data-when="missing" class="install">
+        <b>Install Workbench for Odoo to replay this demo.</b> It's a free Chrome extension. After installing, reload this page and click <b>Open in Odoo</b>: a coach card guides you through each step and highlights where to click.
+        <div style="margin-top:12px"><a class="btn primary" id="install" href="/#start">Get Workbench for Odoo (free)</a></div>
+      </div>
+    </div>
+
+    <ol class="steps" id="steps"></ol>
+  </main>
+
+  <footer>This demo lives only in the link. It was never uploaded or stored on a server. · <a href="/privacy">Privacy</a></footer>
+</div>
+<script>
+(async () => {
+  const $ = (id) => document.getElementById(id);
+  const fail = (text) => { $('title').textContent = 'This demo link is not valid'; $('meta').innerHTML = ''; const p = document.createElement('p'); p.className = 'error'; p.textContent = text; $('meta').append(p); document.querySelector('.cta').style.display = 'none'; };
+  const raw = (location.hash.match(/#d=([A-Za-z0-9_-]+)/) || [])[1];
+  if (!raw) return fail('The link is missing its demo data. Ask the sender to copy the full link.');
+  try {
+    const bin = atob(raw.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - raw.length % 4) % 4));
+    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    const text = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    const demo = JSON.parse(text);
+    if (demo.v !== 1 || !Array.isArray(demo.s)) throw new Error('version');
+    document.title = `${demo.t || 'Shared demo'} · Odoo demo`;
+    $('title').textContent = demo.t || 'Shared demo';
+    let site = '';
+    try { site = demo.u ? new URL(demo.u).host : ''; } catch {}
+    $('meta').textContent = `${demo.s.length} steps${site ? ` · recorded on ${site}` : ''}${demo.c ? ` · ${new Date(demo.c).toLocaleDateString()}` : ''}`;
+    const list = $('steps');
+    for (const step of demo.s.slice(0, 200)) {
+      const li = document.createElement('li');
+      const body = document.createElement('div');
+      const t = document.createElement('div'); t.className = 't'; t.textContent = step.t || step.k;
+      body.append(t);
+      if (step.h) { const h = document.createElement('div'); h.className = 'h'; h.textContent = step.h; body.append(h); }
+      if (step.s) { const s = document.createElement('div'); s.className = 'say'; s.textContent = `💬 ${step.s}`; body.append(s); }
+      li.append(body);
+      list.append(li);
+    }
+  } catch {
+    fail('The link looks damaged or incomplete. Ask the sender to copy the full link again.');
+  }
+})();
+</script>
+</body>
+</html>

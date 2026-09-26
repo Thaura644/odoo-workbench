@@ -1,0 +1,6 @@
+{
+  "name": "odoo-workbench-server",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" }
+}

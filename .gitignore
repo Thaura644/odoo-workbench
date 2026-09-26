@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.vite/
+coverage/
+*.log
+.DS_Store
+release/
+.chrome-test-profile/
+.env*
+.vercel
