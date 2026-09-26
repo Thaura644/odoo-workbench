@@ -37,7 +37,7 @@ const messageHandler = (message: unknown, _sender?: chrome.runtime.MessageSender
   }
   if (cast.type === 'RECORDING_STATE') {
     const on = Boolean(cast.recording);
-    setDemoRecording(on, { announceStart: on });
+    setDemoRecording(on, { announceStart: on && Boolean((message as { announce?: boolean }).announce) });
     setDockRecording(on ? 0 : undefined);
   }
   if (cast.type === 'TAB_DUPLICATE') {
@@ -176,19 +176,26 @@ function attachListeners(): void {
 }
 
 async function sendDebugToggle(): Promise<void> {
-  try {
-    const state = await chrome.runtime.sendMessage({ type: 'DEBUG_GET_STATE', timestamp: Date.now() });
-    const attached = Boolean(state?.attached);
-    chrome.runtime.sendMessage({
-      type: attached ? 'DEBUG_DETACH' : 'DEBUG_ATTACH',
-      timestamp: Date.now()
-    });
-  } catch {
-    chrome.runtime.sendMessage({ type: 'DEBUG_ATTACH', timestamp: Date.now() });
+  const state = (await chrome.runtime.sendMessage({ type: 'DEBUG_GET_STATE', timestamp: Date.now() }).catch(() => undefined)) as { attached?: boolean } | undefined;
+  const response = (await chrome.runtime
+    .sendMessage({ type: state?.attached ? 'DEBUG_DETACH' : 'DEBUG_ATTACH', timestamp: Date.now() })
+    .catch(() => undefined)) as { ok?: boolean; needsPermission?: string; error?: string } | undefined;
+  if (response?.needsPermission === 'debugger') {
+    // Permissions can only be requested from an extension page: hand over to the panel.
+    showDockToast('Performance checks need a one-time permission from Chrome.', [
+      {
+        label: 'Allow in panel',
+        onClick: () => {
+          void chrome.storage.local.set({ 'owb.panel.tab': 'debug' });
+          void chrome.runtime.sendMessage({ type: 'OPEN_SIDE_PANEL', timestamp: Date.now() });
+        }
+      }
+    ]);
+  } else if (response?.ok === false && response.error) {
+    showDockToast(response.error);
   }
 }
 
-chrome.runtime.onMessage.addListener(messageHandler);
 
 async function toggleMicroLogTimer(): Promise<boolean> {
   const state = (await chrome.runtime.sendMessage({ type: 'MICROLOG_STATE', timestamp: Date.now() })) as { timer?: { active?: boolean } };
@@ -288,6 +295,13 @@ function initWhenOdoo(): void {
   window.setTimeout(() => observer.disconnect(), 15_000);
 }
 
-// run_at document_idle may fire after `load`, so don't rely on the event alone.
-if (document.readyState === 'complete') initWhenOdoo();
-else window.addEventListener('load', initWhenOdoo, { once: true });
+// The script can be injected twice (registered for the site + injected into an
+// already-open tab right after the user allows it): only the first copy runs.
+const contentWindow = window as unknown as { __owbContentLoaded?: boolean };
+if (!contentWindow.__owbContentLoaded) {
+  contentWindow.__owbContentLoaded = true;
+  chrome.runtime.onMessage.addListener(messageHandler);
+  // run_at document_idle may fire after `load`, so don't rely on the event alone.
+  if (document.readyState === 'complete') initWhenOdoo();
+  else window.addEventListener('load', initWhenOdoo, { once: true });
+}

@@ -2,14 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import type { StoredScenario } from '@/modules/demo/demoService';
 import type { DemoStep } from '@/modules/demo/demoEngine';
 import { BILLING } from '@/config/billing';
+import { forTab, targetTab } from './targetTab';
 
 async function send<T = Record<string, unknown>>(message: Record<string, unknown>): Promise<T> {
   return chrome.runtime.sendMessage(message) as Promise<T>;
 }
 
 async function activeTabId(): Promise<number | undefined> {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  return tab?.id;
+  return (await targetTab())?.id;
 }
 
 const KIND_ICON: Record<string, string> = {
@@ -123,7 +123,7 @@ export function DemoSection() {
     const tabId = await activeTabId();
     if (!tabId) return;
     if (!force && scenario.baseline?.db) {
-      const info = await send<{ page?: { db?: string } }>({ type: 'PAGE_INFO', timestamp: Date.now() }).catch(() => undefined);
+      const info = await send<{ page?: { db?: string } }>(forTab({ type: 'PAGE_INFO', timestamp: Date.now() })).catch(() => undefined);
       const db = info?.page?.db;
       if (db && db !== scenario.baseline.db) {
         return setMessage({

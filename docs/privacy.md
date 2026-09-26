@@ -18,10 +18,10 @@ Workbench for Odoo ("the extension") is a developer and productivity companion f
 No analytics, no tracking, no advertising, no selling or transferring data to third parties, and no use of data for creditworthiness or lending.
 
 ## Permissions
-- `debugger` is used only when you click **Debug**. It reads network timing, console errors and performance metrics on that tab, and Chrome shows its "debugging" banner while it's active.
-- `tabs`, `sidePanel` and `scripting` show page context (model, record ID, Odoo version) in the side panel.
-- `storage` holds local data.
-- Host access is limited to Odoo web client paths (`/web`, `/odoo`) and localhost.
+- **Odoo sites:** Workbench runs only on the sites you explicitly allow ("Allow on <site>"). You can remove a site at any time in Chrome's extension settings.
+- **`debugger` (optional):** requested only when you first start a performance check. It reads network timing, console errors and performance metrics on that tab, and Chrome shows its "debugging" banner while it's active.
+- **`sidePanel` and `scripting`:** show page context (model, record ID, Odoo version) in the side panel.
+- **`storage`:** holds your data locally.
 
 ## Contact
 Questions or deletion requests: <your support email>. To delete all local data, remove the extension.

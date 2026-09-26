@@ -15,7 +15,7 @@
     "isolatedModules": true,
     "noEmit": true,
     "jsx": "react-jsx",
-    "types": ["chrome", "vitest/globals"],
+    "types": ["chrome", "vitest/globals", "@crxjs/vite-plugin/client"],
     "baseUrl": ".",
     "paths": {
       "@/*": ["src/*"]

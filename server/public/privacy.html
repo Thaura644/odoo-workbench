@@ -1,23 +1,30 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Privacy Policy</title>
-<style>body{font:16px/1.6 system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 16px;color:#1e1b2e;background:#fff}h1{color:#714b67}code{background:#f3eef2;padding:1px 4px;border-radius:4px}@media(prefers-color-scheme:dark){body{background:#14121a;color:#e8e4ee}code{background:#2a2433}}</style></head><body>
+<style>:root{--bg:#fff;--fg:#1e1b2e;--brand:#714b67;--code:#f3eef2}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14121a;--fg:#e8e4ee;--brand:#b07aa1;--code:#2a2433}}:root[data-theme="dark"]{--bg:#14121a;--fg:#e8e4ee;--brand:#b07aa1;--code:#2a2433}
+body{font:16px/1.6 system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 16px;color:var(--fg);background:var(--bg)}h1{color:var(--brand)}code{background:var(--code);padding:1px 4px;border-radius:4px}a{color:var(--brand)}</style></head><body>
 <h1>Workbench for Odoo: Privacy Policy</h1>
 <p><em>Last updated: 2026-09-26</em></p>
 <p>Workbench for Odoo (&quot;the extension&quot;) is a developer and productivity companion for the Odoo web client.</p>
 <h2>What stays on your device</h2>
+<ul>
 <li>Debug Watch snapshots, demo scenarios, MicroLog time entries and settings are stored <strong>locally</strong> in your browser (<code>chrome.storage</code>). They are never uploaded by us.</li>
 <li>Network URLs, console text and descriptions are passed through redaction (emails, tokens, phone numbers, VAT-like numbers) before they are stored.</li>
 <li>The extension <strong>never reads or stores cookies, passwords or session tokens</strong>. Odoo requests use your existing browser session on the same Odoo site you are viewing.</li>
+</ul>
 <h2>What leaves your device, and only when you act</h2>
+<ul>
 <li><strong>Odoo writes:</strong> when you push a MicroLog timesheet, the extension creates <code>account.analytic.line</code> records in *your* Odoo database, using your own session and access rights.</li>
 <li><strong>License check (paid plans):</strong> your Whop license key is sent to our verification endpoint, which checks it with Whop. We don&#x27;t log or store the key and keep no profile of you. Payments are processed by Whop under <a href="https://whop.com/privacy/">Whop&#x27;s privacy policy</a>.</li>
 <li><strong>AI features (optional, Pro):</strong> these are sent only to an HTTPS AI gateway <strong>you configure</strong>. Payloads are minimized and redacted before they are sent.</li>
+</ul>
 <h2>What we don&#x27;t do</h2>
 <p>No analytics, no tracking, no advertising, no selling or transferring data to third parties, and no use of data for creditworthiness or lending.</p>
 <h2>Permissions</h2>
-<li><code>debugger</code> is used only when you click <strong>Debug</strong>. It reads network timing, console errors and performance metrics on that tab, and Chrome shows its &quot;debugging&quot; banner while it&#x27;s active.</li>
-<li><code>tabs</code> and <code>sidePanel</code> show page context in the side panel.</li>
-<li><code>storage</code> holds local data.</li>
-<li>Host access is limited to Odoo web client paths (<code>/web</code>, <code>/odoo</code>) and localhost.</li>
+<ul>
+<li><strong>Odoo sites:</strong> Workbench runs only on the sites you explicitly allow (&quot;Allow on &lt;site&gt;&quot;). You can remove a site at any time in Chrome&#x27;s extension settings.</li>
+<li><strong><code>debugger</code> (optional):</strong> requested only when you first start a performance check. It reads network timing, console errors and performance metrics on that tab, and Chrome shows its &quot;debugging&quot; banner while it&#x27;s active.</li>
+<li><strong><code>sidePanel</code> and <code>scripting</code>:</strong> show page context (model, record ID, Odoo version) in the side panel.</li>
+<li><strong><code>storage</code>:</strong> holds your data locally.</li>
+</ul>
 <h2>Contact</h2>
 <p>Questions or deletion requests: &lt;your support email&gt;. To delete all local data, remove the extension.</p>
 </body></html>

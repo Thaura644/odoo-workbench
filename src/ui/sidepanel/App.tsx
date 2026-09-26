@@ -5,6 +5,7 @@ import { LicenseSection } from './LicenseSection';
 import { MicroLogSection } from './MicroLogSection';
 import { HomeTab, type TabId } from './HomeTab';
 import { Tour, useTour } from './Tour';
+import { forTab, targetTab } from './targetTab';
 import { normalizeModuleSettings } from '@/modules/registry/moduleRegistry';
 import { PeakPerfSection } from './PeakPerfSection';
 
@@ -74,6 +75,14 @@ function DevSection({ autoStart = false }: { autoStart?: boolean }) {
         setAttached(false);
         if (response.snapshot) setSnapshot(response.snapshot);
       } else {
+        // `debugger` is optional: ask the first time (needs this click's gesture).
+        if (!(await chrome.permissions.contains({ permissions: ['debugger'] }))) {
+          const granted = await chrome.permissions.request({ permissions: ['debugger'] }).catch(() => false);
+          if (!granted) {
+            setError('Performance checks need Chrome’s debugger permission. Nothing is recorded without it.');
+            return;
+          }
+        }
         const response = await send<{ ok: boolean; error?: string }>({
           type: 'DEBUG_ATTACH', timestamp: Date.now()
         });
@@ -273,7 +282,7 @@ function DockToggle() {
   const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
-    void chrome.tabs.query({ active: true, currentWindow: true }).then(async ([tab]) => {
+    void targetTab().then(async (tab) => {
       if (!tab?.url || !/^https?:/.test(tab.url)) return;
       const next = new URL(tab.url).origin;
       setOrigin(next);
@@ -312,7 +321,7 @@ function useOdooTab(): boolean | undefined {
   const [isOdoo, setIsOdoo] = useState<boolean | undefined>();
   useEffect(() => {
     const check = async () => {
-      const response = await send<{ page?: { isOdoo?: boolean } }>({ type: 'PAGE_INFO', timestamp: Date.now() }).catch(() => undefined);
+      const response = await send<{ page?: { isOdoo?: boolean } }>(forTab({ type: 'PAGE_INFO', timestamp: Date.now() })).catch(() => undefined);
       setIsOdoo(Boolean(response?.page?.isOdoo));
     };
     void check();
@@ -339,10 +348,12 @@ function NotOdooOverlay() {
         <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-brand-500/20 text-3xl" aria-hidden>🧭</div>
         <h2 id="not-odoo-title" className="mt-4 text-lg font-semibold text-white">Open an Odoo tab</h2>
         <p className="mt-2 text-sm leading-relaxed text-slate-400">
-          Workbench works inside Odoo. Switch to a tab where you're logged in to Odoo (a <span className="font-mono text-slate-300">/odoo</span> or{' '}
-          <span className="font-mono text-slate-300">/web</span> page) and this panel unlocks automatically.
+          Workbench works inside Odoo. Switch to a tab where you're logged in to Odoo and this panel unlocks automatically.
         </p>
-        <p className="mt-4 text-xs text-slate-500">Already on Odoo? Reload that tab once after installing or updating Workbench.</p>
+        <div className="mt-4 rounded-xl border border-white/10 bg-slate-900 p-3 text-left text-xs leading-relaxed text-slate-300">
+          <b className="text-white">First time on this Odoo site?</b> Click the Workbench icon <span aria-hidden>⚙</span> in Chrome's toolbar (🧩 if
+          it isn't pinned) and choose <b className="text-white">Allow</b>. Workbench only runs on sites you allow.
+        </div>
       </div>
     </div>
   );
@@ -356,6 +367,22 @@ export function SidePanelApp() {
   const tour = useTour();
   const isOdoo = useOdooTab();
   const featureOn = (key: string) => entitlements?.features.find((feature) => feature.key === key)?.enabled ?? false;
+
+  // The worker can ask the panel to open a specific tab (e.g. Debug from a shortcut).
+  useEffect(() => {
+    const apply = (value: unknown) => {
+      if (value === 'debug' || value === 'demo' || value === 'time' || value === 'plan' || value === 'home') {
+        setTab(value);
+        void chrome.storage.local.remove('owb.panel.tab');
+      }
+    };
+    void chrome.storage.local.get('owb.panel.tab').then((result) => apply(result['owb.panel.tab']));
+    const onChanged = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
+      if (area === 'local' && changes['owb.panel.tab']) apply(changes['owb.panel.tab'].newValue);
+    };
+    chrome.storage.onChanged.addListener(onChanged);
+    return () => chrome.storage.onChanged.removeListener(onChanged);
+  }, []);
 
   const loadModules = useCallback(async () => {
     const response = await send<{ settings?: unknown }>({ type: 'MODULE_GET_SETTINGS', timestamp: Date.now() }).catch(() => undefined);

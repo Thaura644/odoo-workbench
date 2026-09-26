@@ -69,6 +69,14 @@ export type RouterDeps = {
     release: (licenseKey: string) => Promise<void>;
     currentKey: () => Promise<string | undefined>;
   };
+  /** Whether the optional `debugger` permission has been granted. */
+  hasDebuggerPermission?: () => Promise<boolean>;
+  /** Whether Workbench may run on the site of this URL. */
+  isSiteAllowed?: (url: string) => Promise<boolean>;
+  /** Extension page that asks the user to allow a site, then opens `then`. */
+  grantPageUrl?: (origin: string, then: string) => string;
+  /** Ids of all open tabs (recording state is broadcast to each). */
+  allTabIds?: () => Promise<number[]>;
   /** Open a URL in a new tab (shared demo imports). */
   openTab?: (url: string) => Promise<void>;
   repository: {
@@ -168,13 +176,21 @@ export class MessageRouter {
     return isModuleUsable(moduleId, settings, this.licenseTier(snapshot.tier));
   }
 
-  private async broadcastRecordingState(recording: boolean): Promise<void> {
-    try {
-      const tabId = await this.deps.getActiveTabId();
-      await this.deps.sendMessageToTab(tabId, { type: 'RECORDING_STATE', recording, timestamp: Date.now() });
-    } catch {
-      // No active tab: nothing to broadcast.
-    }
+  /**
+   * Tell every Odoo tab (not just the active one) so a dock never keeps showing
+   * "Stop" after the recording was stopped from the panel or another tab.
+   */
+  private async broadcastRecordingState(recording: boolean, startTabId?: number): Promise<void> {
+    const message = { type: 'RECORDING_STATE', recording, timestamp: Date.now() };
+    const tabIds = (await this.deps.allTabIds?.().catch(() => undefined)) ?? [];
+    const startTab = startTabId ?? (await this.deps.getActiveTabId().catch(() => undefined));
+    if (startTab !== undefined && !tabIds.includes(startTab)) tabIds.push(startTab);
+    await Promise.all(
+      tabIds.map((tabId) =>
+        // Only the tab where recording starts announces the starting screen.
+        this.deps.sendMessageToTab(tabId, { ...message, announce: recording && tabId === startTab }).catch(() => undefined)
+      )
+    );
   }
 
   async route(message: WorkbenchMessage): Promise<unknown> {
@@ -210,6 +226,9 @@ export class MessageRouter {
       case 'DEBUG_ATTACH': {
         if (!(await this.deps.entitlements.isAllowed('debugMode'))) {
           return { ok: false, error: 'Debug mode is not enabled for this license' };
+        }
+        if (this.deps.hasDebuggerPermission && !(await this.deps.hasDebuggerPermission())) {
+          return { ok: false, needsPermission: 'debugger', error: 'Allow performance checks first: open the Workbench panel → Debug → Start performance check.' };
         }
         try {
           const tabId = await this.resolveTabId(message.tabId);
@@ -589,7 +608,7 @@ export class MessageRouter {
         }
         const title = String((message as { title?: string }).title ?? 'Untitled scenario');
         const scenario = await this.deps.demoService.startRecording(title, await this.pageContext());
-        await this.broadcastRecordingState(true);
+        await this.broadcastRecordingState(true, typeof message.tabId === 'number' ? message.tabId : undefined);
         return { ok: true, scenario };
       }
 
@@ -652,7 +671,12 @@ export class MessageRouter {
           // The coach picks this up when the Odoo tab loads and starts at step 1.
           await this.deps.repository.write('local', 'owb.demo.replay', { scenarioId: scenario.id, index: 0, pending: true });
           const startUrl = demo.startUrl;
-          if (startUrl) await this.deps.openTab?.(startUrl);
+          if (startUrl) {
+            // First time on this Odoo site: ask for access, then continue to the demo.
+            const allowed = (await this.deps.isSiteAllowed?.(startUrl)) ?? true;
+            const origin = new URL(startUrl).origin;
+            await this.deps.openTab?.(allowed || !this.deps.grantPageUrl ? startUrl : this.deps.grantPageUrl(origin, startUrl));
+          }
           return { ok: true, scenarioId: scenario.id, title: scenario.title, steps: scenario.steps.length, startUrl };
         } catch (error) {
           return { ok: false, error: error instanceof Error ? error.message : 'Could not open this demo link' };

@@ -121,7 +121,11 @@ export class DemoService {
     const last = recording.steps[recording.steps.length - 1];
 
     if (last && next.kind === 'navigate') {
-      if (now - last.at < 2500 && last.kind !== 'navigate') {
+      // A screen change right after an action is that action's result. Slow
+      // Odoo instances can take several seconds, so allow up to 8s as long as
+      // the action hasn't already claimed a result.
+      const mergeWindowMs = last.url ? 2500 : 8000;
+      if (now - last.at < mergeWindowMs && last.kind !== 'navigate') {
         last.url = next.url;
         last.breadcrumb = next.breadcrumb ?? last.breadcrumb;
       } else if (last.kind === 'navigate' && now - last.at < 1500) {
@@ -228,7 +232,8 @@ export class DemoService {
     if (!recording) return undefined;
     if (recording.steps.length === 0) return recording;
 
-    const scenarios = await this.listScenarios();
+    // Replace rather than append if this recording was somehow saved before.
+    const scenarios = (await this.listScenarios()).filter((scenario) => scenario.id !== recording.id);
     await this.storage.write(SCENARIOS_KEY, [...scenarios.slice(-(MAX_SCENARIOS - 1)), recording]);
     return recording;
   }

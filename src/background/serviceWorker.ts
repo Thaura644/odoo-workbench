@@ -8,6 +8,7 @@ import { AiGateway } from '@/modules/ai/aiGateway';
 import { DemoService } from '@/modules/demo/demoService';
 import { MicroLogService } from '@/modules/microlog/microLogService';
 import { probeOdooPage, type PageProbe } from '@/background/pageProbe';
+import { injectIntoOpenTabs, isSiteAllowed, syncContentScripts } from '@/background/sitePermissions';
 import { MessageRouter, ROUTER_KEYS, type RouterDeps } from '@/background/router';
 import { isWorkbenchMessage, type DebugWatcher, type WorkbenchMessage } from '@/messaging/protocol';
 
@@ -75,6 +76,11 @@ const deps: RouterDeps = {
     release: (key) => licenseClient.release(key),
     currentKey: readLicenseKeyFromChrome
   },
+  allTabIds: async () => (await chrome.tabs.query({})).flatMap((tab) => (typeof tab.id === 'number' ? [tab.id] : [])),
+  hasDebuggerPermission: () => chrome.permissions.contains({ permissions: ['debugger'] }),
+  isSiteAllowed,
+  grantPageUrl: (origin, then) =>
+    `${chrome.runtime.getURL('src/ui/popup/index.html')}?grant=${encodeURIComponent(origin)}&then=${encodeURIComponent(then)}`,
   openTab: async (url) => {
     await chrome.tabs.create({ url });
   },
@@ -130,6 +136,25 @@ chrome.runtime.onInstalled.addListener((details) => {
   void restoreSessions().then(() => router.persistSessions());
 });
 
+// Cached so keyboard shortcuts can decide synchronously (and keep the user gesture).
+let debuggerAllowed = false;
+const refreshDebuggerAllowed = () =>
+  chrome.permissions.contains({ permissions: ['debugger'] }).then((allowed) => (debuggerAllowed = allowed)).catch(() => undefined);
+void refreshDebuggerAllowed();
+
+// Per-site access: register the Odoo content script only where the user allowed it.
+void syncContentScripts().catch(() => undefined);
+chrome.permissions.onAdded.addListener((added) => {
+  void refreshDebuggerAllowed();
+  void syncContentScripts()
+    .then(() => injectIntoOpenTabs((added.origins ?? []).filter((origin) => !origin.includes('odoo-workbench.vercel.app'))))
+    .catch(() => undefined);
+});
+chrome.permissions.onRemoved.addListener(() => {
+  void refreshDebuggerAllowed();
+  void syncContentScripts().catch(() => undefined);
+});
+
 chrome.runtime.onStartup.addListener(() => {
   void restoreSessions();
 });
@@ -165,6 +190,12 @@ chrome.commands.onCommand.addListener((command, tab) => {
   }
   if (command === 'toggle-debug' && typeof tab?.id === 'number') {
     const tabId = tab.id;
+    if (!debuggerAllowed) {
+      // Permissions can only be requested from a page: open the panel on the Debug tab.
+      void chrome.storage.local.set({ 'owb.panel.tab': 'debug' });
+      if (typeof tab.windowId === 'number') chrome.sidePanel.open({ windowId: tab.windowId }).catch(() => undefined);
+      return;
+    }
     void (async () => {
       const type = debugWatch.isAttached(tabId) ? 'DEBUG_DETACH' : 'DEBUG_ATTACH';
       await router.route({ type, tabId, timestamp: Date.now() } as WorkbenchMessage).catch(() => undefined);

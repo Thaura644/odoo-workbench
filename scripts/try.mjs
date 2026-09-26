@@ -23,6 +23,7 @@ if (!browser) {
 const env = { ...process.env, SOURCEMAP: 'true' };
 if (spawnSync('npx', ['vite', 'build'], { stdio: 'inherit', env }).status !== 0) process.exit(1);
 if (!existsSync(resolve(dist, 'manifest.json'))) throw new Error('dist/manifest.json missing after build');
+if (spawnSync('node', ['scripts/finalize-manifest.mjs'], { stdio: 'inherit' }).status !== 0) process.exit(1);
 if (spawnSync('node', ['scripts/validate-manifest.mjs'], { stdio: 'inherit' }).status !== 0) process.exit(1);
 
 // Chromium caches an extension's service worker until the version changes, so a

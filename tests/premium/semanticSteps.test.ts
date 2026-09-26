@@ -63,8 +63,11 @@ describe('recording merges noise into meaningful steps', () => {
     await service.captureStep({ kind: 'fill', title: 'Set Ref to “PO-1”', value: 'PO-1', target: { field: 'ref' } }, t + 6000);
     await service.captureStep({ kind: 'button', title: 'Click “Confirm”' }, t + 9000);
     await service.captureStep({ kind: 'button', title: 'Click “Confirm”' }, t + 9200);
+    // Slow screen change 5s after the click still belongs to it.
+    await service.captureStep({ kind: 'navigate', title: 'Go to S00001', url: '/odoo/sales/1' }, t + 14000);
     const scenario = await service.stopRecording();
     expect(scenario!.steps.map((step) => step.title)).toEqual(['Open Sales › Quotations', 'Set Ref to “PO-1”', 'Click “Confirm”']);
     expect(scenario!.steps[0].url).toBe('/odoo/sales');
+    expect(scenario!.steps[2].url).toBe('/odoo/sales/1');
   });
 });

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { PageProbe } from '@/background/pageProbe';
+import { forTab, targetTab } from './targetTab';
 
 async function send<T = Record<string, unknown>>(message: Record<string, unknown>): Promise<T> {
   return chrome.runtime.sendMessage(message) as Promise<T>;
@@ -8,10 +9,7 @@ async function send<T = Record<string, unknown>>(message: Record<string, unknown
 type Metadata = { xmlid?: string; create_uid?: [number, string] | false; create_date?: string; write_uid?: [number, string] | false; write_date?: string };
 export type TabId = 'home' | 'debug' | 'demo' | 'time' | 'plan';
 
-async function activeTab(): Promise<chrome.tabs.Tab | undefined> {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  return tab;
-}
+const activeTab = targetTab;
 
 function CopyRow({ label, value }: { label: string; value?: string | number }) {
   const [copied, setCopied] = useState(false);
@@ -54,7 +52,7 @@ export function HomeTab({ go }: { go: (tab: TabId, action?: 'startDebug' | 'star
 
   const refresh = useCallback(async () => {
     try {
-      const response = await send<{ ok: boolean; page?: PageProbe; metadata?: Metadata }>({ type: 'PAGE_INFO', timestamp: Date.now() });
+      const response = await send<{ ok: boolean; page?: PageProbe; metadata?: Metadata }>(forTab({ type: 'PAGE_INFO', timestamp: Date.now() }));
       setPage(response.page ?? { isOdoo: false });
       setMeta(response.metadata);
       const tab = await activeTab();

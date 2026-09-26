@@ -6,16 +6,8 @@
   "permissions": [
     "activeTab",
     "storage",
-    "tabs",
     "sidePanel",
-    "debugger",
     "scripting"
-  ],
-  "host_permissions": [
-    "https://*/web*",
-    "https://*/odoo*",
-    "http://localhost/*",
-    "http://127.0.0.1/*"
   ],
   "action": {
     "default_title": "Open Workbench for Odoo",
@@ -29,18 +21,6 @@
     "default_path": "src/ui/sidepanel/index.html"
   },
   "content_scripts": [
-    {
-      "matches": [
-        "https://*/web*",
-        "https://*/odoo*",
-        "http://localhost/*",
-        "http://127.0.0.1/*"
-      ],
-      "js": [
-        "src/content/contentScript.ts"
-      ],
-      "run_at": "document_idle"
-    },
     {
       "matches": [
         "https://odoo-workbench.vercel.app/s*"
@@ -71,5 +51,12 @@
       },
       "description": "Start/stop Debug Watch on this tab"
     }
-  }
+  },
+  "optional_permissions": [
+    "debugger"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ]
 }

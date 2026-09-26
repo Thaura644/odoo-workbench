@@ -11,7 +11,7 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "build:dev": "SOURCEMAP=true vite build",
-    "package": "npm run typecheck && npm test && vite build && node scripts/validate-manifest.mjs && node scripts/package.mjs",
+    "package": "npm run typecheck && npm test && vite build && node scripts/finalize-manifest.mjs && node scripts/validate-manifest.mjs && node scripts/package.mjs",
     "try": "node scripts/try.mjs",
     "try:watch": "node scripts/try.mjs --watch"
   },

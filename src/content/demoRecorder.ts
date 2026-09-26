@@ -33,7 +33,7 @@ function send(step: StepDraft): void {
 function screenStep(title: (crumb: string) => string, hint: string): void {
   // Give Odoo a moment to render the new breadcrumb.
   window.setTimeout(() => {
-    const home = Boolean(document.querySelector('.o_home_menu, .o_apps'));
+    const home = Boolean(document.querySelector('.o_home_menu, .o_apps, body.o_home_menu_background'));
     const crumb = readBreadcrumb() ?? (home ? 'the apps home screen' : document.title);
     send({ kind: 'navigate', title: title(crumb), hint, url: location.href });
   }, 600);

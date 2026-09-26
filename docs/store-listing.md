@@ -42,13 +42,24 @@ Not affiliated with or endorsed by Odoo S.A.
 A developer and productivity companion for the Odoo web client: inspect performance, run demos and track time on Odoo pages.
 
 ## Permission justifications
-- **debugger:** Debug Watch only starts when the user clicks "Debug". It enables the read-only CDP domains Network, Runtime and Performance on that tab to measure request timings, console errors and rendering performance. Response bodies are never fetched, Chrome shows its standard debugging banner, and it detaches on stop or when the tab closes.
-- **tabs:** to find the active Odoo tab for the side panel, debug attach and tab duplication for demos.
+Install-time permissions are minimal. Everything that touches a website is **optional and requested in context**.
+
+- **storage:** saves demos, snapshots, time entries and settings locally.
 - **sidePanel:** the main UI.
-- **storage:** keeps scenarios, snapshots, time entries and settings locally.
-- **scripting:** reads the Odoo web client's own state (current model, record ID, Odoo version, database name) from the active Odoo tab when the side panel is open. It uses a bundled function, never remote code, and never reads cookies or credentials.
-- **activeTab:** lets the popup and keyboard shortcuts act on the current tab.
-- **Host permissions (https://*/web*, https://*/odoo*, localhost):** Odoo is self-hosted on arbitrary domains. The patterns are limited to the Odoo web client paths, and the content script only activates when Odoo's web client is detected.
+- **scripting:**
+  - Registers Workbench's bundled content script only on the Odoo sites the user allowed.
+  - Reads the Odoo web client's own state (current model, record ID, version) for the side panel.
+  - No remote code.
+- **activeTab:** lets the toolbar popup see which site the user is on, so it can offer "Allow Workbench on this site".
+- **Host access to odoo-workbench.vercel.app (share page only):** detects the extension on shared-demo pages and imports a demo when the user clicks "Open in Odoo".
+- **Optional host permissions (`https://*/*`, `http://*/*`):**
+  - Odoo is self-hosted on arbitrary domains, so the site list can't be fixed in advance.
+  - Nothing is granted at install. The user clicks "Allow on <site>" in the popup, and Chrome asks for that single origin.
+- **Optional `debugger`:**
+  - Requested only the first time the user starts a performance check.
+  - Enables the read-only CDP domains Network, Runtime and Performance on that one tab, to measure request timings, console errors and rendering performance.
+  - Response bodies are never fetched.
+  - Chrome shows its standard debugging banner, and the check detaches on stop or when the tab closes.
 - **Remote code:** none. All code is bundled.
 
 ## Data usage disclosures (tick in dashboard)

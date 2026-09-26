@@ -11,6 +11,7 @@ const check = (where, list = []) =>
   });
 
 check('host_permissions', manifest.host_permissions);
+check('optional_host_permissions', manifest.optional_host_permissions);
 (manifest.content_scripts ?? []).forEach((script, index) => check(`content_scripts[${index}].matches`, script.matches));
 (manifest.web_accessible_resources ?? []).forEach((entry, index) =>
   (entry.matches ?? []).forEach((value) => {
