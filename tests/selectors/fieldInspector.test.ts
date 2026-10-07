@@ -50,6 +50,21 @@ describe('page probe', () => {
     expect(probeOdooPage()).toMatchObject({ isOdoo: true, version: '18.0', db: 'prod', model: 'sale.order', recordId: 12, viewType: 'form', actionXmlId: 'sale.action_orders' });
   });
 
+  it('reads Odoo ≤15 session_info and the Odoo ≤8 openerp global', () => {
+    (window as { odoo?: unknown }).odoo = { session_info: { server_version: '14.0', db: 'legacy' } };
+    expect(probeOdooPage()).toMatchObject({ isOdoo: true, version: '14.0', db: 'legacy' });
+    delete (window as { odoo?: unknown }).odoo;
+    (window as { openerp?: unknown }).openerp = {};
+    expect(probeOdooPage().isOdoo).toBe(true);
+    delete (window as { openerp?: unknown }).openerp;
+  });
+
+  it('detects the web client from the DOM when the global is hidden', () => {
+    document.body.className = 'o_web_client';
+    expect(probeOdooPage().isOdoo).toBe(true);
+    document.body.className = '';
+  });
+
   it('falls back to the URL (Odoo 16 hash, Odoo 18 path)', () => {
     (window as { odoo?: unknown }).odoo = {};
     history.replaceState(null, '', '/web#id=5&model=res.partner&view_type=form');

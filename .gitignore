@@ -8,3 +8,4 @@ release/
 .chrome-test-profile/
 .env*
 .vercel
+*.zip

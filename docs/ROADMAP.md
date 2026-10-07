@@ -8,7 +8,7 @@ Saved 2026-09-26 after the 1.0.0 launch prep. Ordered by impact.
 - [ ] Whop: rotate the API key (it was pasted in chat). The new key needs `member:basic:read`, `member:email:read` and **`member:manage`** (for Team seats). Update it with `cd server && vercel env rm WHOP_API_KEY production && vercel env add WHOP_API_KEY production`, then `vercel deploy --prod`.
 - [ ] Whop: remove the free one-time "Join" plan if unwanted.
 - [ ] Chrome Web Store: developer account, upload `release/workbench-for-odoo-<version>.zip`, paste text from `docs/store-listing.md`, privacy URL `https://odoo-workbench.vercel.app/privacy`, screenshots from `docs/store-assets/`.
-- [ ] Replace `<your support email>` in `docs/privacy.md` and `server/public/privacy.html`.
+- [x] Replace `<your support email>` in `docs/privacy.md` and `server/public/privacy.html`.
 - [ ] Manual QA on a real Odoo test DB: performance check (attach/stop/results, incl. the one-time debugger permission prompt), MicroLog push to timesheets, "Allow on <site>" from the toolbar popup on a fresh profile.
 - [ ] Store screenshots (1280×800, sample data only): log in to a demo-data database in the test Chromium (`OWB_CDP_PORT=9333 npm run try -- --restart`), then ask Claude to capture them. Planned set: (1) field inspector + Home tab, (2) coach card + Demo tab, (3) share page, (4) dock Debug menu + Debug tab, (5) Plan tab. Plus a 440×280 promo tile.
 

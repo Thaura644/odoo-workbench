@@ -19,6 +19,11 @@ export function LicenseSection({
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ tone: 'ok' | 'error'; text: string } | undefined>();
   const [seats, setSeats] = useState<{ used: number; limit: number } | undefined>();
+  const annualAvailable = Boolean(BILLING.proAnnualCheckoutUrl && BILLING.teamAnnualCheckoutUrl);
+  const [yearly, setYearly] = useState(false);
+  const plans = yearly && annualAvailable
+    ? { pro: { url: BILLING.proAnnualCheckoutUrl, price: PRICING.proAnnual }, team: { url: BILLING.teamAnnualCheckoutUrl, price: PRICING.teamAnnual } }
+    : { pro: { url: BILLING.proCheckoutUrl, price: PRICING.pro }, team: { url: BILLING.teamCheckoutUrl, price: PRICING.team } };
 
   useEffect(() => {
     void send<{ license?: { seats?: { used: number; limit: number } } }>({ type: 'ENTITLEMENTS_GET', timestamp: Date.now() })
@@ -96,14 +101,29 @@ export function LicenseSection({
         </div>
       ) : (
         <>
+          {annualAvailable ? (
+            <div className="mt-3 flex items-center justify-center gap-1 text-[11px]" role="radiogroup" aria-label="Billing period">
+              {[false, true].map((option) => (
+                <button
+                  key={String(option)}
+                  role="radio"
+                  aria-checked={yearly === option}
+                  onClick={() => setYearly(option)}
+                  className={`rounded-full px-3 py-1 ${yearly === option ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-slate-200'}`}
+                >
+                  {option ? 'Yearly · 2 months free' : 'Monthly'}
+                </button>
+              ))}
+            </div>
+          ) : null}
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <a href={BILLING.proCheckoutUrl} target="_blank" rel="noreferrer" className="rounded-lg bg-[#714b67] px-3 py-2 text-center text-white hover:bg-[#875a7b]">
-              <div className="text-sm font-semibold">Pro · {PRICING.pro}</div>
+            <a href={plans.pro.url} target="_blank" rel="noreferrer" className="rounded-lg bg-[#714b67] px-3 py-2 text-center text-white hover:bg-[#875a7b]">
+              <div className="text-sm font-semibold">Pro · {plans.pro.price}</div>
               <div className="text-[10px] text-white/75">Unlimited demos &amp; shares, AI, perf</div>
             </a>
-            <a href={BILLING.teamCheckoutUrl} target="_blank" rel="noreferrer" className="rounded-lg border border-[#b07aa1]/50 px-3 py-2 text-center text-slate-100 hover:bg-white/5">
-              <div className="text-sm font-semibold">Team · {PRICING.team}</div>
-              <div className="text-[10px] text-slate-400">Pro for up to 5 people + timesheets</div>
+            <a href={plans.team.url} target="_blank" rel="noreferrer" className="rounded-lg border border-[#b07aa1]/50 px-3 py-2 text-center text-slate-100 hover:bg-white/5">
+              <div className="text-sm font-semibold">Team · {plans.team.price}</div>
+              <div className="text-[10px] text-slate-400">Pro for 5 people, shared library, dashboard</div>
             </a>
           </div>
           <a href={BILLING.enterpriseUrl} target="_blank" rel="noreferrer" className="mt-1 block text-center text-[11px] text-slate-500 hover:text-slate-300">

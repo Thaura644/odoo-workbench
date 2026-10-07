@@ -8,7 +8,7 @@ export const LICENSE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 export const LICENSE_OFFLINE_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type SeatInfo = { used: number; limit: number };
-export type LicenseCheck = { valid: boolean; tier: LicenseTier; seats?: SeatInfo; reason?: 'seat_limit' | 'invalid' | 'offline' };
+export type LicenseCheck = { valid: boolean; tier: LicenseTier; seats?: SeatInfo; reason?: 'seat_limit' | 'removed' | 'invalid' | 'offline' };
 type CacheEntry = LicenseCheck & { keyHash: string; checkedAt: number };
 
 export type LicenseCacheStore = {
@@ -120,7 +120,7 @@ export class WhopLicenseClient {
       };
       if (!result.valid) {
         result.tier = 'free';
-        result.reason = body.error === 'seat_limit' ? 'seat_limit' : 'invalid';
+        result.reason = body.error === 'seat_limit' ? 'seat_limit' : body.error === 'removed' ? 'removed' : 'invalid';
       }
       // A full team may free a seat any minute: don't cache that refusal.
       if (result.reason !== 'seat_limit') await this.cache.write({ ...result, keyHash, checkedAt: this.now() });

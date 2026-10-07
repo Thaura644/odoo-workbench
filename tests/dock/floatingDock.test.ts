@@ -27,6 +27,8 @@ describe('floating dock', () => {
     expect(isOdooPage()).toBe(false);
     document.body.innerHTML = '<div class="o_web_client"></div>';
     expect(isOdooPage()).toBe(true);
+    document.body.innerHTML = '<div class="openerp_webclient_container"></div>';
+    expect(isOdooPage()).toBe(true);
   });
 
   it('mounts a single dock and cleans up', () => {

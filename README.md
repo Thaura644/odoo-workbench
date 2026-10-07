@@ -31,6 +31,14 @@ Paid tiers are unlocked with a Whop software license key:
 3. Build the extension with `VITE_LICENSE_VERIFY_URL=https://<app>.vercel.app/api/verify`,
    `VITE_WHOP_CHECKOUT_URL=<your Whop product page>` (defaults live in `src/config/billing.ts`).
 
+4. **Team workspace** (`server/api/team.ts`: shared demo library and workspaces, usage dashboard, admin rules):
+   add Upstash Redis from the Vercel Marketplace to the server project. It sets `KV_REST_API_URL` and
+   `KV_REST_API_TOKEN`; without them the Team tab reports that the workspace isn't set up. Override the
+   endpoint with `VITE_TEAM_API_URL` when building the extension.
+5. **Yearly plans** (optional): create them in Whop, then build with `VITE_WHOP_PRO_ANNUAL_CHECKOUT_URL` and
+   `VITE_WHOP_TEAM_ANNUAL_CHECKOUT_URL`, and fill `YEARLY` in `server/public/index.html`. The yearly option stays
+   hidden until both are set.
+
 The Whop API key never ships in the extension; `server/api/verify.ts` validates the key via
 `GET https://api.whop.com/api/v1/memberships/{license_key}`. The extension caches results for 24h with a 7-day offline grace.
 
@@ -42,6 +50,12 @@ The Whop API key never ships in the extension; `server/api/verify.ts` validates 
 - Side panel: **Dev section** (Debug Watch review: totals, issues, network timeline), AI diagnosis, Pro cards
 - Debug Watch: `chrome.debugger` (CDP) engine per tab — network, console, DOM and performance watchers with bounded buffers and severity-ranked issue detectors (slow RPC, failed requests, long tasks, low FPS, DOM bloat, large payloads, console errors, repeated endpoints)
 - RPC layer: same-origin Odoo JSON-RPC client with redaction safeguards
+
+## Browsers
+
+The same `release/*.zip` runs on Chrome 116+, Microsoft Edge and Brave (all Chromium, all support
+`chrome.sidePanel` and `chrome.debugger`). Edge Add-ons needs its own listing; upload the same zip. Firefox is out
+of scope: it has no `chrome.debugger`, which Debug Watch depends on.
 
 ## Free vs Pro
 

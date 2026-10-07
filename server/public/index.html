@@ -34,6 +34,7 @@ h2{text-align:center;font-size:28px;margin:0 0 8px}
 .price{font-size:30px;font-weight:700;margin:6px 0}.price small{font-size:14px;color:var(--muted);font-weight:500}
 .steps{margin:12px 0 0;padding-left:22px;color:var(--muted)}.steps li{margin:8px 0}.steps b{color:var(--fg)}
 .card ul{padding-left:18px;margin:12px 0 0;color:var(--muted);font-size:14px}
+#period button{font:inherit;font-size:14px;border:1px solid var(--line);background:none;color:var(--muted);border-radius:999px;padding:6px 14px;cursor:pointer}#period button[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
 .card.featured{border:2px solid var(--brand)}
 .tag{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--brand)}
 footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--muted);font-size:13px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
@@ -44,7 +45,7 @@ footer a{color:var(--muted)}
 <div class="wrap">
   <header>
     <div class="logo"><span>⚙</span> Workbench for Odoo</div>
-    <nav><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="/privacy">Privacy</a></nav>
+    <nav><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="/docs">Help</a><a href="/privacy">Privacy</a></nav>
   </header>
 
   <section class="hero">
@@ -70,28 +71,48 @@ footer a{color:var(--muted)}
     <div class="card"><div class="ico">⚡</div><h3>Peak Performance</h3><p>Live performance score, leak detection and an AI diagnosis through your own redacted gateway.</p></div>
     <div class="card"><div class="ico">🎬</div><h3>Demo Flow</h3><p>Record a demo path once, then replay it step by step with highlights and a wrong-database safety rail.</p></div>
     <div class="card"><div class="ico">⏱</div><h3>MicroLog</h3><p>A context-aware timer that knows which task you're on, then pushes to Odoo timesheets in one click.</p></div>
+    <div class="card"><div class="ico">👥</div><h3>Team</h3><p>A shared demo library and workspaces, a usage dashboard, and admin rules that keep demos off production.</p></div>
   </section>
 
   <section id="pricing">
     <h2>Pricing</h2>
     <p class="sub">Start free. Upgrade when your team needs more.</p>
+    <p class="sub" id="period" hidden><button type="button" data-period="monthly" aria-pressed="true">Monthly</button> <button type="button" data-period="yearly" aria-pressed="false">Yearly · 2 months free</button></p>
     <div class="grid">
       <div class="card"><span class="tag">Starter</span><div class="price">$0</div><p>For trying it on your own Odoo.</p>
         <ul><li>Field inspector &amp; record info (model, ID, XML ID)</li><li>One-click developer mode</li><li>Debug Watch &amp; offline diagnostics</li><li>5 guided demos · 3 share links every 5 days</li><li>Time tracker &amp; daily summary</li></ul></div>
-      <div class="card featured"><span class="tag">Pro</span><div class="price">$6 <small>/ month</small></div><p>For developers who debug every day.</p>
+      <div class="card featured"><span class="tag">Pro</span><div class="price" data-monthly="$6 <small>/ month</small>" data-yearly="$60 <small>/ year</small>">$6 <small>/ month</small></div><p>For developers who debug every day.</p>
         <ul><li>Full debugging suite</li><li>Live performance monitoring</li><li>Unlimited demos &amp; share links</li><li>AI diagnosis · priority support</li></ul></div>
-      <div class="card"><span class="tag">Team</span><div class="price">$20 <small>/ month</small></div><p>For Odoo partners and in-house teams of up to 5 people.</p>
-        <ul><li>Everything in Pro, for up to 5 people</li><li>Push tracked time to Odoo timesheets</li><li>Shared workspaces &amp; admin controls</li><li>Onboarding</li></ul></div>
+      <div class="card"><span class="tag">Team</span><div class="price" data-monthly="$20 <small>/ month</small>" data-yearly="$200 <small>/ year</small>">$20 <small>/ month</small></div><p>For Odoo partners and in-house teams of up to 5 people.</p>
+        <ul><li>Everything in Pro, for up to 5 people</li><li>Push tracked time to Odoo timesheets</li><li>Shared demo library &amp; workspaces</li><li>Usage dashboard &amp; admin controls</li><li>Guided team setup</li></ul></div>
       <div class="card"><span class="tag">Enterprise</span><div class="price">Custom</div><p>For larger organisations.</p>
         <ul><li>More than 5 people</li><li>SSO &amp; advanced permissions</li><li>SLA support</li><li>Custom integrations</li></ul></div>
     </div>
-    <p style="text-align:center"><a class="btn primary" href="https://whop.com/checkout/plan_Z7cXSvdowu5nC">Get Pro · $6/mo</a> <a class="btn ghost" href="https://whop.com/checkout/plan_OKogs6k2IrSss">Get Team · $20/mo</a></p>
+    <p style="text-align:center"><a class="btn primary" id="buy-pro" href="https://whop.com/checkout/plan_Z7cXSvdowu5nC">Get Pro · $6/mo</a> <a class="btn ghost" id="buy-team" href="https://whop.com/checkout/plan_OKogs6k2IrSss">Get Team · $20/mo</a></p>
   </section>
 
   <footer>
     <span>Local-first: no cookies or passwords are ever stored. Not affiliated with or endorsed by Odoo S.A.</span>
-    <span><a href="/privacy">Privacy policy</a></span>
+    <span><a href="/docs">Help centre</a> · <a href="mailto:thauram@proton.me?subject=Workbench%20for%20Odoo">Contact the developer</a> · <a href="https://buymeacoffee.com/thaura" target="_blank" rel="noopener">☕ Buy me a coffee</a> · <a href="/privacy">Privacy policy</a></span>
   </footer>
 </div>
+<script>
+// Yearly Whop checkouts: fill these in once the yearly plans exist; until then the toggle stays hidden.
+const YEARLY = { pro: '', team: '' };
+const MONTHLY = { pro: document.getElementById('buy-pro').href, team: document.getElementById('buy-team').href };
+if (YEARLY.pro && YEARLY.team) {
+  document.getElementById('period').hidden = false;
+  document.querySelectorAll('#period button').forEach((button) => button.addEventListener('click', () => {
+    const yearly = button.dataset.period === 'yearly';
+    document.querySelectorAll('#period button').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+    document.querySelectorAll('.price[data-yearly]').forEach((el) => { el.innerHTML = yearly ? el.dataset.yearly : el.dataset.monthly; });
+    const links = yearly ? YEARLY : MONTHLY;
+    const pro = document.getElementById('buy-pro'), team = document.getElementById('buy-team');
+    pro.href = links.pro; team.href = links.team;
+    pro.textContent = yearly ? 'Get Pro · $60/yr' : 'Get Pro · $6/mo';
+    team.textContent = yearly ? 'Get Team · $200/yr' : 'Get Team · $20/mo';
+  }));
+}
+</script>
 </body>
 </html>

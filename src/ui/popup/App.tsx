@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { EntitlementSnapshot, LicenseTier } from '@/messaging/protocol';
 import { BILLING } from '@/config/billing';
+import { isSiteDisabled, setSiteDisabled } from '@/storage/sites';
 
 const TIER_LABEL: Record<LicenseTier, string> = { free: 'Free', pro: 'Pro', business: 'Team' };
 
@@ -47,6 +48,18 @@ function AllowCard({ origin, onAllowed }: { origin: string; onAllowed: () => voi
   );
 }
 
+function TurnedOffCard({ host, onTurnOn }: { host: string; onTurnOn: () => void }) {
+  return (
+    <div className="rounded-xl border border-white/10 bg-slate-800/60 p-4">
+      <h2 className="text-base font-semibold">Workbench is off on {host}</h2>
+      <p className="mt-1 text-xs leading-relaxed text-slate-300">You switched it off for this site. Turn it back on to get the ⚙ button here.</p>
+      <button onClick={onTurnOn} className="mt-3 w-full rounded-lg bg-brand-500 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700">
+        Turn on for {host}
+      </button>
+    </div>
+  );
+}
+
 /** Opened as a tab (…/popup/index.html?grant=<origin>&then=<url>) when a shared demo needs a new site. */
 function GrantPage({ origin, then }: { origin: string; then?: string }) {
   return (
@@ -81,8 +94,9 @@ function MainPopup() {
   const [attached, setAttached] = useState(false);
   const [tier, setTier] = useState<LicenseTier>('free');
   const [busy, setBusy] = useState(false);
-  const [site, setSite] = useState<{ origin: string; allowed: boolean } | undefined>();
+  const [site, setSite] = useState<{ origin: string; allowed: boolean; disabled: boolean; tabId?: number } | undefined>();
   const [note, setNote] = useState<string | undefined>();
+  const [grouping, setGrouping] = useState<{ title: string; count: number; joins: boolean } | undefined>();
 
   useEffect(() => {
     void send<{ attached?: boolean }>({ type: 'DEBUG_GET_STATE', timestamp: Date.now() })
@@ -91,25 +105,21 @@ function MainPopup() {
     void send<{ entitlements?: EntitlementSnapshot }>({ type: 'ENTITLEMENTS_GET', timestamp: Date.now() })
       .then((response) => setTier(response?.entitlements?.tier ?? 'free'))
       .catch(() => undefined);
-    // Opening the popup grants activeTab, so the current tab's URL is readable here.
     void chrome.tabs.query({ active: true, currentWindow: true }).then(async ([tab]) => {
       if (!tab?.url || !/^https?:/.test(tab.url)) return;
       const origin = new URL(tab.url).origin;
+      // Not allowed only when the user restricted site access in Chrome's settings.
       const allowed = await chrome.permissions.contains({ origins: [pattern(origin)] });
-      setSite({ origin, allowed });
+      setSite({ origin, allowed, disabled: await isSiteDisabled(origin), tabId: tab.id });
+      if (typeof tab.id !== 'number') return;
+      const plan = await send<{ title?: string; count?: number; joins?: boolean }>({ type: 'OWB_GROUP_DESCRIBE', tabId: tab.id }).catch(() => undefined);
+      if (plan?.title && plan.count) setGrouping({ title: plan.title, count: plan.count, joins: Boolean(plan.joins) });
     });
   }, []);
 
   const toggleDebug = async () => {
     setBusy(true);
     try {
-      if (!attached && !(await chrome.permissions.contains({ permissions: ['debugger'] }))) {
-        const granted = await chrome.permissions.request({ permissions: ['debugger'] }).catch(() => false);
-        if (!granted) {
-          setNote('Performance checks need Chrome’s debugger permission. Nothing is recorded without it.');
-          return;
-        }
-      }
       const response = await send<{ ok?: boolean; error?: string }>({ type: attached ? 'DEBUG_DETACH' : 'DEBUG_ATTACH', timestamp: Date.now() });
       if (response?.ok === false) {
         setNote(response.error ?? 'Could not start the performance check');
@@ -120,6 +130,20 @@ function MainPopup() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const duplicateTab = async () => {
+    if (typeof site?.tabId !== 'number') return;
+    // The copy opens next to this tab (and in its group); the new page offers grouping if useful.
+    await chrome.tabs.duplicate(site.tabId);
+    window.close();
+  };
+
+  const groupTabs = async () => {
+    if (typeof site?.tabId !== 'number') return;
+    const response = await send<{ ok?: boolean; error?: string }>({ type: 'OWB_GROUP_APPLY', tabId: site.tabId }).catch(() => undefined);
+    if (response?.ok) window.close();
+    else setNote(response?.error ?? 'Could not group these tabs.');
   };
 
   const openSidePanel = async () => {
@@ -140,7 +164,16 @@ function MainPopup() {
         </span>
       </div>
 
-      {site && !site.allowed ? (
+      {site?.disabled ? (
+        <TurnedOffCard
+          host={new URL(site.origin).host}
+          onTurnOn={async () => {
+            await setSiteDisabled(site.origin, false);
+            if (typeof site.tabId === 'number') await chrome.tabs.reload(site.tabId);
+            window.close();
+          }}
+        />
+      ) : site && !site.allowed ? (
         <AllowCard
           origin={site.origin}
           onAllowed={() => {
@@ -160,6 +193,20 @@ function MainPopup() {
           >
             {attached ? '■ Stop performance check' : '🐞 Performance check'}
           </button>
+          <div className="flex gap-2">
+            <button onClick={duplicateTab} className="flex-1 rounded-lg border border-white/10 px-3 py-2 text-left hover:bg-slate-800" title="Open a copy of this tab next to it">
+              ⧉ Duplicate tab
+            </button>
+            {grouping ? (
+              <button
+                onClick={groupTabs}
+                className="flex-1 rounded-lg border border-white/10 px-3 py-2 text-left hover:bg-slate-800"
+                title={grouping.joins ? `Move ${grouping.count} more tab(s) into the “${grouping.title}” group` : `Put the ${grouping.count} tabs of this site in one group`}
+              >
+                ▣ {grouping.joins ? 'Add to group' : `Group ${grouping.count} tabs`}
+              </button>
+            ) : null}
+          </div>
           <a
             href={tier === 'free' ? BILLING.proCheckoutUrl : BILLING.manageUrl}
             target="_blank"

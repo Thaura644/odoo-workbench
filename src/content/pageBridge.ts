@@ -1,4 +1,5 @@
-export type OdooVersion = '11' | '12' | '13' | '14' | '15' | '16' | '17' | '18' | 'unknown';
+/** Major version as a string ('16', '17', '18', '19', …), or 'unknown'. */
+export type OdooVersion = `${number}` | 'unknown';
 
 export interface OdooPageContext {
   url: string;
@@ -17,11 +18,12 @@ function getWindowOdoo(): Record<string, unknown> | undefined {
   return candidate && typeof candidate === 'object' ? candidate : undefined;
 }
 
-function normalizeOdooVersion(raw: string): OdooVersion {
-  const match = raw.match(/(11|12|13|14|15|16|17|18)(?:\.\d+)?/);
+/** "18.0", "19.0+e", "saas~18.4" (Odoo Online) and "master" builds. */
+export function normalizeOdooVersion(raw: string): OdooVersion {
+  const match = raw.match(/(?:^|[^\d])(\d{1,2})(?:\.\d+)?/);
   if (!match) return 'unknown';
   const version = Number(match[1]);
-  return (version >= 11 && version <= 18) ? String(version) as OdooVersion : 'unknown';
+  return version >= 8 && version <= 99 ? (String(version) as OdooVersion) : 'unknown';
 }
 
 export function detectOdooVersion(): OdooVersion {

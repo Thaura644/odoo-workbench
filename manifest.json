@@ -4,10 +4,15 @@
   "version": "1.0.0",
   "description": "Debug, demo and time-track inside the Odoo web client: performance watch, guided demo replay and one-click timesheets.",
   "permissions": [
-    "activeTab",
     "storage",
     "sidePanel",
-    "scripting"
+    "scripting",
+    "tabGroups",
+    "debugger"
+  ],
+  "host_permissions": [
+    "https://*/*",
+    "http://*/*"
   ],
   "action": {
     "default_title": "Open Workbench for Odoo",
@@ -51,12 +56,5 @@
       },
       "description": "Start/stop Debug Watch on this tab"
     }
-  },
-  "optional_permissions": [
-    "debugger"
-  ],
-  "optional_host_permissions": [
-    "https://*/*",
-    "http://*/*"
-  ]
+  }
 }

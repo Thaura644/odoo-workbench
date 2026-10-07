@@ -22,6 +22,7 @@ Workbench for Odoo is the toolbox Odoo developers, consultants and presales team
 🎬 DEMO FLOW (Free)
 • Record a demo path, then replay it step by step with on-screen highlights
 • Duplicate tabs and keep a safety rail against the wrong database
+• Keep each Odoo instance's tabs together in one named tab group (asks first)
 
 ⏱ TIME TRACKING (Free · Team pushes to Odoo)
 • A timer that knows which task or record you're on
@@ -31,7 +32,12 @@ Workbench for Odoo is the toolbox Odoo developers, consultants and presales team
 PRO
 • Peak Performance live score and leak detection
 • AI diagnosis through your own gateway (redacted)
-• Workspaces and scenario export
+• Workspaces: save a window's tabs and reopen them in one click
+• Export a performance report (Markdown or JSON) to send to a colleague or client
+TEAM
+• Shared demo library and workspaces
+• Usage dashboard: hours tracked and performance findings per person (totals only, opt-out)
+• Admin rules: protected databases demos never replay on, AI on/off, seat management
 
 Floating dock: a small draggable button on Odoo pages. Shortcuts: Alt+Shift+O (panel), Alt+Shift+D (debug).
 
@@ -42,21 +48,22 @@ Not affiliated with or endorsed by Odoo S.A.
 A developer and productivity companion for the Odoo web client: inspect performance, run demos and track time on Odoo pages.
 
 ## Permission justifications
-Install-time permissions are minimal. Everything that touches a website is **optional and requested in context**.
+Workbench needs host access so it works on any self-hosted Odoo without per-site setup. Only a tiny Odoo detector runs on general pages. The `debugger` permission is only attached while the user runs a performance check (Chrome doesn't allow `debugger` as an optional permission).
 
 - **storage:** saves demos, snapshots, time entries and settings locally.
 - **sidePanel:** the main UI.
+- **tabGroups:** names and colours the tab group that keeps one Odoo instance's tabs together. Groups are only created after the user agrees, and only tabs of that instance are moved.
 - **scripting:**
-  - Registers Workbench's bundled content script only on the Odoo sites the user allowed.
+  - Registers a ~1 KB detector that only checks for the Odoo web client's DOM markers, then injects Workbench's bundled content script into tabs where Odoo was found.
   - Reads the Odoo web client's own state (current model, record ID, version) for the side panel.
   - No remote code.
-- **activeTab:** lets the toolbar popup see which site the user is on, so it can offer "Allow Workbench on this site".
 - **Host access to odoo-workbench.vercel.app (share page only):** detects the extension on shared-demo pages and imports a demo when the user clicks "Open in Odoo".
-- **Optional host permissions (`https://*/*`, `http://*/*`):**
+- **Host permissions (`https://*/*`, `http://*/*`):**
   - Odoo is self-hosted on arbitrary domains, so the site list can't be fixed in advance.
-  - Nothing is granted at install. The user clicks "Allow on <site>" in the popup, and Chrome asks for that single origin.
-- **Optional `debugger`:**
-  - Requested only the first time the user starts a performance check.
+  - On non-Odoo pages only the detector runs; it reads no page content and sends nothing anywhere.
+  - On the first visit to a new Odoo instance, Workbench shows a notice with "Not on this site" to switch it off there. Users can also restrict site access in Chrome's extension settings.
+- **`debugger`:**
+  - Attached only when the user starts a performance check, on that one tab. It can't be optional: Chrome refuses `debugger` in `optional_permissions`.
   - Enables the read-only CDP domains Network, Runtime and Performance on that one tab, to measure request timings, console errors and rendering performance.
   - Response bodies are never fetched.
   - Chrome shows its standard debugging banner, and the check detaches on stop or when the tab closes.
@@ -64,8 +71,10 @@ Install-time permissions are minimal. Everything that touches a website is **opt
 
 ## Data usage disclosures (tick in dashboard)
 - Collected: **Authentication information** (license key, used only for license validation).
+- Collected (Team plan only, when the Team tab is used): **Personally identifiable information** (the display name a member types) and **User activity** (daily totals: minutes tracked, performance checks run, issues found). Also **Website content** for demos and workspaces a member explicitly shares with their team (redacted steps and tab addresses).
 - Certify: not sold; not used for unrelated purposes; not used for creditworthiness.
 - Privacy policy URL: https://odoo-workbench.vercel.app/privacy
+- Support email: thauram@proton.me · Support/donations: https://buymeacoffee.com/thaura
 
 ## Assets checklist
 - [ ] Icon 128×128 (public/icons/128.png)

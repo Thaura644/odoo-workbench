@@ -7,7 +7,7 @@ async function send<T = Record<string, unknown>>(message: Record<string, unknown
 }
 
 type Metadata = { xmlid?: string; create_uid?: [number, string] | false; create_date?: string; write_uid?: [number, string] | false; write_date?: string };
-export type TabId = 'home' | 'debug' | 'demo' | 'time' | 'plan';
+export type TabId = 'home' | 'debug' | 'demo' | 'time' | 'plan' | 'team';
 
 const activeTab = targetTab;
 

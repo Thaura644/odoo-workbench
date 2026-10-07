@@ -39,43 +39,23 @@ export interface DebuggerDeps {
 }
 
 /** Chrome-backed implementation. Used only by the service worker. */
-/**
- * `debugger` is an optional permission (asked for on the first performance
- * check), so chrome.debugger may not exist yet: attach listeners lazily.
- */
 export function createChromeDebuggerDeps(): DebuggerDeps {
   const target = (t: DebuggerTarget) => ({ tabId: t.tabId });
-  const api = () => {
-    if (!chrome.debugger) throw new Error('DEBUGGER_PERMISSION_REQUIRED');
-    return chrome.debugger;
-  };
-  const whenAvailable = (register: () => void) => {
-    if (chrome.debugger) return register();
-    let registered = false;
-    chrome.permissions?.onAdded.addListener((permissions) => {
-      if (registered || !permissions.permissions?.includes('debugger') || !chrome.debugger) return;
-      registered = true;
-      register();
-    });
-  };
   return {
-    attach: (t, requiredVersion) => api().attach(target(t), requiredVersion ?? DEBUGGER_VERSION),
-    detach: (t) => api().detach(target(t)),
-    sendCommand: (t, method, params) => api().sendCommand(target(t), method, params ?? {}) as Promise<Record<string, unknown>>,
+    attach: (t, requiredVersion) => chrome.debugger.attach(target(t), requiredVersion ?? DEBUGGER_VERSION),
+    detach: (t) => chrome.debugger.detach(target(t)),
+    sendCommand: (t, method, params) =>
+      chrome.debugger.sendCommand(target(t), method, params ?? {}) as Promise<Record<string, unknown>>,
     onEvent: (handler) =>
-      whenAvailable(() =>
-        chrome.debugger.onEvent.addListener((source, method, params) => {
-          if (typeof source.tabId !== 'number') return;
-          handler({ tabId: source.tabId }, { method: method as CdpEventName, params: (params ?? {}) as Record<string, unknown> });
-        })
-      ),
+      chrome.debugger.onEvent.addListener((source, method, params) => {
+        if (typeof source.tabId !== 'number') return;
+        handler({ tabId: source.tabId }, { method: method as CdpEventName, params: (params ?? {}) as Record<string, unknown> });
+      }),
     onDetach: (handler) =>
-      whenAvailable(() =>
-        chrome.debugger.onDetach.addListener((source) => {
-          if (typeof source.tabId !== 'number') return;
-          handler({ tabId: source.tabId });
-        })
-      )
+      chrome.debugger.onDetach.addListener((source) => {
+        if (typeof source.tabId !== 'number') return;
+        handler({ tabId: source.tabId });
+      })
   };
 }
 

@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Workbench Help</title>
+<meta name="description" content="Short guides for every Workbench for Odoo feature: field inspector, performance checks, demos, time tracking and Team.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23714b67'/><text x='50' y='66' font-size='50' text-anchor='middle' fill='white'>⚙</text></svg>">
+<style>
+:root{--bg:#faf8fb;--fg:#1e1b2e;--muted:#5d5670;--card:#fff;--line:#e7e1ea;--brand:#714b67;--code:#f3eef2}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121018;--fg:#ece8f1;--muted:#a59db3;--card:#1b1823;--line:#2c2736;--brand:#b07aa1;--code:#2a2433}}
+:root[data-theme="dark"]{--bg:#121018;--fg:#ece8f1;--muted:#a59db3;--card:#1b1823;--line:#2c2736;--brand:#b07aa1;--code:#2a2433}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+header{display:flex;align-items:center;justify-content:space-between;padding:20px 0;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--fg);text-decoration:none}
+.logo span{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--brand);color:#fff}
+nav a{color:var(--muted);text-decoration:none;margin-left:18px;font-size:14px}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:40px;padding:16px 0 64px}
+aside{position:sticky;top:16px;align-self:start;font-size:14px}
+aside a{display:block;color:var(--muted);text-decoration:none;padding:4px 0}
+aside a:hover,nav a:hover{color:var(--brand)}
+h1{font-size:clamp(28px,5vw,40px);margin:0 0 8px;letter-spacing:-.01em}
+.lead{color:var(--muted);margin:0 0 32px}
+article{border-top:1px solid var(--line);padding:28px 0 8px;scroll-margin-top:16px}
+article h2{font-size:22px;margin:0 0 4px}
+.plan{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--brand);margin-bottom:8px}
+p,li{color:var(--fg)}
+ol,ul{padding-left:22px}li{margin:6px 0}
+code,kbd{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
+.tip{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:10px;padding:12px 16px;margin:12px 0;font-size:15px}
+footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--muted);font-size:13px}
+footer a{color:var(--muted)}
+@media (max-width:760px){.layout{grid-template-columns:1fr}aside{position:static;display:flex;flex-wrap:wrap;gap:4px 14px}nav a{margin:0 12px 0 0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="/"><span>⚙</span> Workbench for Odoo</a>
+    <nav><a href="/#features">Features</a><a href="/#pricing">Pricing</a><a href="/docs">Help</a><a href="/privacy">Privacy</a></nav>
+  </header>
+
+  <div class="layout">
+    <aside aria-label="Guides">
+      <a href="#start">Getting started</a>
+      <a href="#inspector">Field inspector</a>
+      <a href="#debug">Performance check</a>
+      <a href="#report">Sharing a report</a>
+      <a href="#peak">Peak Performance</a>
+      <a href="#ai">AI diagnosis</a>
+      <a href="#demos">Demos</a>
+      <a href="#workspaces">Workspaces</a>
+      <a href="#time">Time tracking</a>
+      <a href="#team">Team</a>
+      <a href="#browsers">Browsers &amp; Odoo versions</a>
+      <a href="#billing">Plans &amp; billing</a>
+      <a href="#trouble">Troubleshooting</a>
+    </aside>
+
+    <main>
+      <h1>Help centre</h1>
+      <p class="lead">Short guides for every feature. Each one takes a minute or two.</p>
+
+      <article id="start">
+        <h2>Getting started</h2>
+        <ol>
+          <li><b>Pin it.</b> Click the puzzle icon 🧩 in the browser toolbar and pin <b>Workbench for Odoo</b>.</li>
+          <li><b>Open Odoo.</b> Log in (or reload a tab that was already open). A ⚙ button appears in the bottom-right corner.</li>
+          <li><b>Open the panel.</b> Click ⚙ or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>. A 30-second tour starts.</li>
+        </ol>
+        <p>Workbench starts by itself on Odoo pages and stays off everywhere else. To switch it off for one site, use “Not on this site” on the ⚙ button; turn it back on from the toolbar icon.</p>
+      </article>
+
+      <article id="inspector">
+        <span class="plan">Starter</span>
+        <h2>Field inspector</h2>
+        <ol>
+          <li>On the Home tab, press <b>Inspect fields</b> (or use the 🔍 button on the dock).</li>
+          <li>Hover any field, list column or button to see its technical name.</li>
+          <li>Click to copy the name. Press <kbd>Esc</kbd> to stop.</li>
+        </ol>
+        <p>The Home tab also shows the current model, record ID and XML ID without turning on developer mode. <b>Developer mode</b> switches it on for the current tab in one click.</p>
+      </article>
+
+      <article id="debug">
+        <span class="plan">Starter</span>
+        <h2>Performance check (Debug Watch)</h2>
+        <ol>
+          <li>Open the Debug tab and press <b>Start performance check</b>, or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd>.</li>
+          <li>Use Odoo normally for a minute: open records, filter lists, run the slow action.</li>
+          <li>Press <b>Stop &amp; show results</b>.</li>
+        </ol>
+        <p>Results are ranked by severity: slow server calls, failed requests, console errors, long tasks, low frame rate and pages with too many elements. Chrome shows a “started debugging” bar while the check runs; that is expected and disappears when you stop.</p>
+      </article>
+
+      <article id="report">
+        <span class="plan">Starter</span>
+        <h2>Sharing a report</h2>
+        <p>After a check, the <b>Report</b> row under the results lets you:</p>
+        <ul>
+          <li><b>Copy</b> a Markdown report to paste into a ticket, email or chat;</li>
+          <li><b>⬇ .md</b> to download the same report as a file;</li>
+          <li><b>⬇ .json</b> to download the raw findings for another tool.</li>
+        </ul>
+        <p>Reports contain the same redacted data shown in the panel: request paths, timings and issue descriptions. Emails, tokens and phone numbers are removed before anything is stored.</p>
+      </article>
+
+      <article id="peak">
+        <span class="plan">Pro</span>
+        <h2>Peak Performance</h2>
+        <p>A live score for the page you are on, updated while you work. It flags memory that keeps growing (leaks) and suggests actions such as reloading a heavy tab. Start it from the Debug tab.</p>
+      </article>
+
+      <article id="ai">
+        <span class="plan">Starter · Pro</span>
+        <h2>AI diagnosis</h2>
+        <p>Every plan gets an <b>offline summary</b> of the latest check, worked out in your browser. On Pro, add the HTTPS address of your own AI gateway in the AI Diagnosis card to get a full explanation. Only a minimized, redacted copy of the findings is sent, and only to the gateway you set.</p>
+        <p>On a Team plan, the admin can set one gateway for everyone, or switch AI off for the team.</p>
+      </article>
+
+      <article id="demos">
+        <span class="plan">Starter · Pro</span>
+        <h2>Demos</h2>
+        <ol>
+          <li>On the Demo tab, name the demo and press <b>Record</b>.</li>
+          <li>Click through the demo in Odoo. Each click, filter and screen becomes a step.</li>
+          <li>Press <b>Stop</b>, review the steps and add talk-track notes (✎).</li>
+          <li>Press <b>Present</b> to replay it step by step with highlights.</li>
+        </ol>
+        <p><b>Safety rail:</b> replay stops if you are on a different database or company from the one the demo was recorded on, so you never demo on production by accident. Team admins can also list protected databases that demos never replay on.</p>
+        <p><b>Share links</b> pack the whole demo into the link itself; nothing is uploaded. Starter keeps 5 demos and 3 share links every 5 days; Pro is unlimited.</p>
+      </article>
+
+      <article id="workspaces">
+        <span class="plan">Pro</span>
+        <h2>Workspaces</h2>
+        <p>Save every tab in the current window (a client’s databases, the menus you demo, the docs you need) under one name on the Demo tab. <b>Open</b> brings them all back in a new window. Team members can <b>Share</b> a workspace with the team.</p>
+      </article>
+
+      <article id="time">
+        <span class="plan">Starter · Team</span>
+        <h2>Time tracking (MicroLog)</h2>
+        <ol>
+          <li>On the Time tab (or the ⏱ dock button), start the timer. It notices which Odoo task or record you are on.</li>
+          <li>Stop it when you switch work. Idle time is set aside automatically.</li>
+          <li>Review the daily summary at the end of the day.</li>
+          <li>On Team, press <b>Push to Odoo timesheets</b> to create the timesheet lines in Odoo under your own user and access rights.</li>
+        </ol>
+      </article>
+
+      <article id="team">
+        <span class="plan">Team</span>
+        <h2>Team</h2>
+        <p>A Team key covers up to 5 people. There are no accounts to create: everyone who enters the key gets a seat.</p>
+        <ol>
+          <li><b>Buy Team</b> and paste the key on the Plan tab. The first person to activate it becomes the team <b>admin</b>.</li>
+          <li><b>Send the key</b> to teammates; each pastes it on their Plan tab.</li>
+          <li>Open the <b>Team</b> tab. The admin sees a setup checklist: add your name, protect production databases, share a first demo and workspace.</li>
+        </ol>
+        <p><b>Demo library.</b> Share any of your demos with the team. Teammates press <b>Use</b> to copy it into their own demos and start it on the Odoo site they have open.</p>
+        <p><b>Usage dashboard.</b> Daily totals for the last 7 days: hours tracked, billable hours, performance checks run and issues found. Only totals are shared, never record names or descriptions. Admins see everyone who shares; members see only themselves. Anyone can stop sharing their totals from the Members card.</p>
+        <p><b>Admin controls.</b> The admin can set team rules (protected databases, AI on/off, a team AI gateway), remove a member (their seat is freed and that browser can’t rejoin until the admin allows it), and hand the admin role to someone else.</p>
+      </article>
+
+      <article id="browsers">
+        <h2>Browsers &amp; Odoo versions</h2>
+        <p><b>Browsers:</b> Chrome 116 or later. Microsoft Edge and Brave run the same extension (install it from the Chrome Web Store link; Edge asks you to allow extensions from other stores). Firefox isn’t supported: it has no equivalent of the debugger access that performance checks need.</p>
+        <p><b>Odoo:</b> 16, 17 and 18 on Odoo Online, Odoo.sh and self-hosted. Odoo 19 is detected and uses the same web client; tell us if anything looks off on your 19 database.</p>
+      </article>
+
+      <article id="billing">
+        <h2>Plans &amp; billing</h2>
+        <ul>
+          <li>Payments and invoices are handled by Whop. After buying, you receive a license key; paste it on the Plan tab.</li>
+          <li>Manage, change or cancel from <b>Manage subscription</b> on the Plan tab.</li>
+          <li>To move a seat to another computer, press <b>Remove key</b> on the old one first.</li>
+          <li>Yearly plans, when offered, give two months free.</li>
+        </ul>
+      </article>
+
+      <article id="trouble">
+        <h2>Troubleshooting</h2>
+        <p><b>No ⚙ button on my Odoo page.</b> Reload the tab. If Workbench was switched off for the site, click the toolbar icon and choose <b>Turn on</b>. If you limited site access in Chrome’s extension settings, the toolbar icon offers to allow the site.</p>
+        <p><b>Performance check doesn’t start.</b> Make sure the Odoo tab is the active tab. If another extension is already debugging that tab, Chrome refuses a second one; stop it first. The panel shows the exact reason under the button.</p>
+        <p><b>“Started debugging” bar won’t go away.</b> Stop the check in the panel, or close the bar; both end the session.</p>
+        <p><b>A teammate can’t join.</b> All seats may be taken: someone presses <b>Remove key</b>, or the admin removes an old member on the Team tab.</p>
+        <p>Still stuck? Email the developer at <a href="mailto:thauram@proton.me?subject=Workbench%20help">thauram@proton.me</a> with what you clicked and what you saw.</p>
+      </article>
+    </main>
+  </div>
+
+  <footer>Not affiliated with or endorsed by Odoo S.A. · <a href="mailto:thauram@proton.me">Contact the developer</a> · <a href="https://buymeacoffee.com/thaura" target="_blank" rel="noopener">☕ Buy me a coffee</a> · <a href="/privacy">Privacy policy</a></footer>
+</div>
+</body>
+</html>

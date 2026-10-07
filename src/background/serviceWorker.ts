@@ -2,14 +2,16 @@ import { WorkbenchRepository } from '@/storage/repository';
 import { DebuggerApi, createChromeDebuggerDeps } from '@/debugger/debuggerApi';
 import { DebugWatch } from '@/modules/debug/debugWatch';
 import { EntitlementService, readLicenseKeyFromChrome } from '@/entitlements/entitlements';
-import { WhopLicenseClient } from '@/entitlements/whopLicense';
+import { WhopLicenseClient, installId } from '@/entitlements/whopLicense';
 import { BILLING } from '@/config/billing';
 import { AiGateway } from '@/modules/ai/aiGateway';
 import { DemoService } from '@/modules/demo/demoService';
 import { MicroLogService } from '@/modules/microlog/microLogService';
 import { probeOdooPage, type PageProbe } from '@/background/pageProbe';
-import { injectIntoOpenTabs, isSiteAllowed, syncContentScripts } from '@/background/sitePermissions';
+import { injectIntoOpenTabs, isSiteAllowed, startWorkbenchInTab, syncContentScripts } from '@/background/sitePermissions';
+import { handleGroupMessage, isGroupMessage } from '@/background/tabGroups';
 import { MessageRouter, ROUTER_KEYS, type RouterDeps } from '@/background/router';
+import { TeamClient } from '@/team/teamClient';
 import { isWorkbenchMessage, type DebugWatcher, type WorkbenchMessage } from '@/messaging/protocol';
 
 const debuggerApi = new DebuggerApi(createChromeDebuggerDeps());
@@ -17,6 +19,7 @@ const debugWatch = new DebugWatch(debuggerApi);
 debuggerApi.onCdpEvent((source, event) => debugWatch.handleEvent(source.tabId, event.method, event.params));
 debuggerApi.onExternalDetach((source) => debugWatch.handleExternalDetach(source.tabId));
 const licenseClient = new WhopLicenseClient(BILLING.verifyUrl);
+const teamClient = new TeamClient(BILLING.teamUrl, readLicenseKeyFromChrome, installId);
 const { licenseVerifier, businessVerifier } = licenseClient.verifiers();
 const entitlements = new EntitlementService(licenseVerifier, readLicenseKeyFromChrome, businessVerifier);
 
@@ -76,8 +79,8 @@ const deps: RouterDeps = {
     release: (key) => licenseClient.release(key),
     currentKey: readLicenseKeyFromChrome
   },
+  team: teamClient,
   allTabIds: async () => (await chrome.tabs.query({})).flatMap((tab) => (typeof tab.id === 'number' ? [tab.id] : [])),
-  hasDebuggerPermission: () => chrome.permissions.contains({ permissions: ['debugger'] }),
   isSiteAllowed,
   grantPageUrl: (origin, then) =>
     `${chrome.runtime.getURL('src/ui/popup/index.html')}?grant=${encodeURIComponent(origin)}&then=${encodeURIComponent(then)}`,
@@ -128,6 +131,10 @@ chrome.runtime.onInstalled.addListener((details) => {
   if (details.reason === 'install') {
     void chrome.tabs.create({ url: 'https://odoo-workbench.vercel.app/#start' }).catch(() => undefined);
   }
+  // Start Workbench in Odoo tabs that were already open, without a reload.
+  void syncContentScripts()
+    .then(() => injectIntoOpenTabs())
+    .catch(() => undefined);
   void WorkbenchRepository.write('session', ROUTER_KEYS.context, {
     lastUpdated: Date.now(),
     active: true,
@@ -136,30 +143,32 @@ chrome.runtime.onInstalled.addListener((details) => {
   void restoreSessions().then(() => router.persistSessions());
 });
 
-// Cached so keyboard shortcuts can decide synchronously (and keep the user gesture).
-let debuggerAllowed = false;
-const refreshDebuggerAllowed = () =>
-  chrome.permissions.contains({ permissions: ['debugger'] }).then((allowed) => (debuggerAllowed = allowed)).catch(() => undefined);
-void refreshDebuggerAllowed();
-
-// Per-site access: register the Odoo content script only where the user allowed it.
+// A small detector runs on every site; the full script starts only where it finds Odoo.
 void syncContentScripts().catch(() => undefined);
 chrome.permissions.onAdded.addListener((added) => {
-  void refreshDebuggerAllowed();
-  void syncContentScripts()
-    .then(() => injectIntoOpenTabs((added.origins ?? []).filter((origin) => !origin.includes('odoo-workbench.vercel.app'))))
-    .catch(() => undefined);
+  // Site access granted back after the user restricted it in Chrome's settings.
+  if (added.origins?.length) void injectIntoOpenTabs(added.origins).catch(() => undefined);
 });
-chrome.permissions.onRemoved.addListener(() => {
-  void refreshDebuggerAllowed();
-  void syncContentScripts().catch(() => undefined);
-});
-
 chrome.runtime.onStartup.addListener(() => {
   void restoreSessions();
 });
 
 chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
+  // From the detector (not a protocol message): Odoo found in this tab.
+  if ((message as { type?: string } | undefined)?.type === 'OWB_ODOO_DETECTED') {
+    if (typeof sender.tab?.id === 'number' && sender.url) {
+      void startWorkbenchInTab(sender.tab.id, sender.url, sender.frameId).catch(() => undefined);
+    }
+    sendResponse({ ok: true });
+    return false;
+  }
+  // Same-site tab grouping (popup and page), outside the protocol like the detector.
+  if (isGroupMessage(message)) {
+    handleGroupMessage(message, sender)
+      .then(sendResponse)
+      .catch((error: unknown) => sendResponse({ ok: false, error: error instanceof Error ? error.message : String(error) }));
+    return true;
+  }
   // sidePanel.open() needs the user gesture from the dock click, so call it
   // synchronously before any await.
   if (isWorkbenchMessage(message) && message.type === 'OPEN_SIDE_PANEL') {
@@ -190,12 +199,6 @@ chrome.commands.onCommand.addListener((command, tab) => {
   }
   if (command === 'toggle-debug' && typeof tab?.id === 'number') {
     const tabId = tab.id;
-    if (!debuggerAllowed) {
-      // Permissions can only be requested from a page: open the panel on the Debug tab.
-      void chrome.storage.local.set({ 'owb.panel.tab': 'debug' });
-      if (typeof tab.windowId === 'number') chrome.sidePanel.open({ windowId: tab.windowId }).catch(() => undefined);
-      return;
-    }
     void (async () => {
       const type = debugWatch.isAttached(tabId) ? 'DEBUG_DETACH' : 'DEBUG_ATTACH';
       await router.route({ type, tabId, timestamp: Date.now() } as WorkbenchMessage).catch(() => undefined);

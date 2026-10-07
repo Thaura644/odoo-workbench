@@ -3,6 +3,7 @@ import { isFieldInspectorOn, onFieldInspectorChange, setFieldInspector } from '@
 import { onRecorderCount, setDemoRecording } from '@/content/demoRecorder';
 import { resumeCoach, startCoach, stopCoach } from '@/content/demoCoach';
 import { readBreadcrumb } from '@/modules/demo/semanticSteps';
+import { markSiteSeen, setSiteDisabled } from '@/storage/sites';
 import type { ContentContextMessage, WorkbenchMessage } from '@/messaging/protocol';
 
 const messageHandler = (message: unknown, _sender?: chrome.runtime.MessageSender, sendResponse?: (response: unknown) => void) => {
@@ -179,19 +180,8 @@ async function sendDebugToggle(): Promise<void> {
   const state = (await chrome.runtime.sendMessage({ type: 'DEBUG_GET_STATE', timestamp: Date.now() }).catch(() => undefined)) as { attached?: boolean } | undefined;
   const response = (await chrome.runtime
     .sendMessage({ type: state?.attached ? 'DEBUG_DETACH' : 'DEBUG_ATTACH', timestamp: Date.now() })
-    .catch(() => undefined)) as { ok?: boolean; needsPermission?: string; error?: string } | undefined;
-  if (response?.needsPermission === 'debugger') {
-    // Permissions can only be requested from an extension page: hand over to the panel.
-    showDockToast('Performance checks need a one-time permission from Chrome.', [
-      {
-        label: 'Allow in panel',
-        onClick: () => {
-          void chrome.storage.local.set({ 'owb.panel.tab': 'debug' });
-          void chrome.runtime.sendMessage({ type: 'OPEN_SIDE_PANEL', timestamp: Date.now() });
-        }
-      }
-    ]);
-  } else if (response?.ok === false && response.error) {
+    .catch(() => undefined)) as { ok?: boolean; error?: string } | undefined;
+  if (response?.ok === false && response.error) {
     showDockToast(response.error);
   }
 }
@@ -237,6 +227,36 @@ async function toggleDemoRecording(): Promise<void> {
   ]);
 }
 
+/** First visit to this Odoo instance: say hello and offer to stay off it. */
+async function greetIfNewSite(unmountDock: () => void): Promise<boolean> {
+  const db = document.querySelector('meta[name="database"]')?.getAttribute('content') ?? undefined;
+  if (!(await markSiteSeen(location.origin, db))) return false;
+  showDockToast(`Workbench is ready on ${location.host}. Click ⚙ for demos, performance checks and timesheets.`, [
+    { label: 'Open panel', onClick: () => void chrome.runtime.sendMessage({ type: 'OPEN_SIDE_PANEL', timestamp: Date.now() }) },
+    {
+      label: 'Not on this site',
+      onClick: () => {
+        void setSiteDisabled(location.origin, true);
+        unmountDock();
+      }
+    }
+  ]);
+  return true;
+}
+
+/** Several tabs on this instance: offer to keep them in one tab group. */
+async function offerTabGroup(): Promise<void> {
+  const check = (await chrome.runtime.sendMessage({ type: 'OWB_GROUP_CHECK' })) as { offer?: { title: string; count: number } } | undefined;
+  const offer = check?.offer;
+  if (!offer) return;
+  const answer = (type: string, extra: Record<string, unknown> = {}) => void chrome.runtime.sendMessage({ type, ...extra }).catch(() => undefined);
+  showDockToast(`You have ${offer.count} tabs open on ${location.host}. Group them as “${offer.title}” to keep them together?`, [
+    { label: 'Group tabs', onClick: () => answer('OWB_GROUP_APPLY') },
+    { label: 'Not now', onClick: () => answer('OWB_GROUP_DECLINE', { never: false }) },
+    { label: 'Never for this site', onClick: () => answer('OWB_GROUP_DECLINE', { never: true }) }
+  ]);
+}
+
 let initialized = false;
 
 function init(): void {
@@ -244,7 +264,7 @@ function init(): void {
   initialized = true;
   chrome.runtime.sendMessage(collectContext());
   attachListeners();
-  mountFloatingDock({
+  const unmountDock = mountFloatingDock({
     onRecord: () => void toggleDemoRecording(),
     onDebug: () => {
       void sendDebugToggle();
@@ -262,6 +282,9 @@ function init(): void {
     onTimer: () => toggleMicroLogTimer().catch(() => false),
     onInspect: () => setFieldInspector(!isFieldInspectorOn())
   });
+  void greetIfNewSite(unmountDock)
+    .then((greeted) => (greeted ? undefined : offerTabGroup()))
+    .catch(() => undefined);
   onFieldInspectorChange((on) => setDockInspector(on));
   onRecorderCount((count) => setDockRecording(count));
   // Resume a recording or a guided replay that survived a page reload.
@@ -292,11 +315,12 @@ function initWhenOdoo(): void {
     init();
   });
   observer.observe(document.documentElement, { childList: true, subtree: true });
-  window.setTimeout(() => observer.disconnect(), 15_000);
+  // Slow servers (cold Odoo.sh builds, big asset bundles) can take a while.
+  window.setTimeout(() => observer.disconnect(), 60_000);
 }
 
-// The script can be injected twice (registered for the site + injected into an
-// already-open tab right after the user allows it): only the first copy runs.
+// The worker injects this when the detector finds Odoo; a re-detection (e.g.
+// after an extension update) can inject it again: only the first copy runs.
 const contentWindow = window as unknown as { __owbContentLoaded?: boolean };
 if (!contentWindow.__owbContentLoaded) {
   contentWindow.__owbContentLoaded = true;

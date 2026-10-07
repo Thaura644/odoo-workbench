@@ -1,3 +1,5 @@
+import { ODOO_WEB_CLIENT_SELECTOR } from '@/content/odooMarkers';
+
 export type DockCallbacks = {
   onRecord: () => void;
   onOpen: () => void;
@@ -35,12 +37,8 @@ function writePrefs(prefs: DockPrefs): void {
   }
 }
 
-/**
- * Odoo backend web client markers visible from the content-script world.
- * Asset URLs alone are not enough: /web/login and website pages load them too.
- */
 export function isOdooPage(doc: Document = document): boolean {
-  return Boolean(doc.querySelector('.o_web_client, .o_action_manager, .o_main_navbar'));
+  return Boolean(doc.querySelector(ODOO_WEB_CLIENT_SELECTOR));
 }
 
 const STYLE = `

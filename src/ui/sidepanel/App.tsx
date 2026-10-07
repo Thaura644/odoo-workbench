@@ -8,6 +8,11 @@ import { Tour, useTour } from './Tour';
 import { forTab, targetTab } from './targetTab';
 import { normalizeModuleSettings } from '@/modules/registry/moduleRegistry';
 import { PeakPerfSection } from './PeakPerfSection';
+import { TeamSection } from './TeamSection';
+import { WorkspacesSection } from './WorkspacesSection';
+import { CONTACT } from '@/config/billing';
+import { buildJsonReport, buildMarkdownReport, reportFileName } from '@/modules/debug/report';
+import { downloadText } from '@/ui/download';
 
 type ContextState = { title?: string; db?: string; route?: string; model?: string };
 
@@ -75,14 +80,6 @@ function DevSection({ autoStart = false }: { autoStart?: boolean }) {
         setAttached(false);
         if (response.snapshot) setSnapshot(response.snapshot);
       } else {
-        // `debugger` is optional: ask the first time (needs this click's gesture).
-        if (!(await chrome.permissions.contains({ permissions: ['debugger'] }))) {
-          const granted = await chrome.permissions.request({ permissions: ['debugger'] }).catch(() => false);
-          if (!granted) {
-            setError('Performance checks need Chrome’s debugger permission. Nothing is recorded without it.');
-            return;
-          }
-        }
         const response = await send<{ ok: boolean; error?: string }>({
           type: 'DEBUG_ATTACH', timestamp: Date.now()
         });
@@ -159,6 +156,7 @@ function DevSection({ autoStart = false }: { autoStart?: boolean }) {
 
       {snapshot ? (
         <>
+          <ReportExport snapshot={snapshot} />
           <div className="mt-4 grid grid-cols-3 gap-2">
             <MetricTile label="Requests" value={numberFormat(totals?.requestCount)} />
             <MetricTile label="Avg RPC" value={`${numberFormat(totals?.avgRequestMs)}ms`} hint={`p95 ${numberFormat(totals?.p95RequestMs)}ms`} />
@@ -190,6 +188,37 @@ function DevSection({ autoStart = false }: { autoStart?: boolean }) {
         </p>
       )}
     </section>
+  );
+}
+
+/** Send findings to a colleague or client: copy as Markdown, or download it. */
+function ReportExport({ snapshot }: { snapshot: DebugSnapshot }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    await navigator.clipboard.writeText(buildMarkdownReport(snapshot));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+  const name = reportFileName(snapshot);
+  return (
+    <div className="mt-3 flex items-center gap-2 text-[11px]">
+      <span className="text-slate-400">Report:</span>
+      <button onClick={() => void copy()} className="rounded border border-white/10 px-2 py-0.5 text-slate-200 hover:bg-slate-800">
+        {copied ? '✓ Copied' : 'Copy'}
+      </button>
+      <button
+        onClick={() => downloadText(`${name}.md`, buildMarkdownReport(snapshot), 'text/markdown')}
+        className="rounded border border-white/10 px-2 py-0.5 text-slate-200 hover:bg-slate-800"
+      >
+        ⬇ .md
+      </button>
+      <button
+        onClick={() => downloadText(`${name}.json`, buildJsonReport(snapshot), 'application/json')}
+        className="rounded border border-white/10 px-2 py-0.5 text-slate-200 hover:bg-slate-800"
+      >
+        ⬇ .json
+      </button>
+    </div>
   );
 }
 
@@ -311,6 +340,7 @@ const TABS: Array<{ id: TabId; icon: string; label: string }> = [
   { id: 'debug', icon: '🐞', label: 'Debug' },
   { id: 'demo', icon: '🎬', label: 'Demo' },
   { id: 'time', icon: '⏱', label: 'Time' },
+  { id: 'team', icon: '👥', label: 'Team' },
   { id: 'plan', icon: '⭐', label: 'Plan' }
 ];
 
@@ -351,8 +381,8 @@ function NotOdooOverlay() {
           Workbench works inside Odoo. Switch to a tab where you're logged in to Odoo and this panel unlocks automatically.
         </p>
         <div className="mt-4 rounded-xl border border-white/10 bg-slate-900 p-3 text-left text-xs leading-relaxed text-slate-300">
-          <b className="text-white">First time on this Odoo site?</b> Click the Workbench icon <span aria-hidden>⚙</span> in Chrome's toolbar (🧩 if
-          it isn't pinned) and choose <b className="text-white">Allow</b>. Workbench only runs on sites you allow.
+          <b className="text-white">Odoo open but still locked?</b> Workbench starts by itself on Odoo pages. If you switched it off for this site,
+          click the Workbench icon <span aria-hidden>⚙</span> in Chrome's toolbar (🧩 if it isn't pinned) and choose <b className="text-white">Turn on</b>.
         </div>
       </div>
     </div>
@@ -371,7 +401,7 @@ export function SidePanelApp() {
   // The worker can ask the panel to open a specific tab (e.g. Debug from a shortcut).
   useEffect(() => {
     const apply = (value: unknown) => {
-      if (value === 'debug' || value === 'demo' || value === 'time' || value === 'plan' || value === 'home') {
+      if (value === 'debug' || value === 'demo' || value === 'time' || value === 'team' || value === 'plan' || value === 'home') {
         setTab(value);
         void chrome.storage.local.remove('owb.panel.tab');
       }
@@ -428,7 +458,7 @@ export function SidePanelApp() {
             </button>
           </div>
         </div>
-        <nav className="grid grid-cols-5 px-2" role="tablist">
+        <nav className="grid grid-cols-6 px-1" role="tablist">
           {TABS.map((item) => (
             <button
               key={item.id}
@@ -455,7 +485,13 @@ export function SidePanelApp() {
             <AiSection proEnabled={featureOn('aiDiagnosis')} />
           </>
         ) : null}
-        {tab === 'demo' ? <DemoSection /> : null}
+        {tab === 'demo' ? (
+          <>
+            <DemoSection />
+            <WorkspacesSection proEnabled={featureOn('workspaces')} teamEnabled={featureOn('businessLicense')} />
+          </>
+        ) : null}
+        {tab === 'team' ? <TeamSection teamEnabled={featureOn('businessLicense')} /> : null}
         {tab === 'time' ? (
           <MicroLogSection
             enabled={microLogOn}
@@ -478,6 +514,14 @@ export function SidePanelApp() {
                 <span>Keyboard shortcuts (panel: Alt+Shift+O, debug: Alt+Shift+D)</span>
                 <span className="text-slate-500">Change ›</span>
               </button>
+              <div className="mt-3 flex gap-2 text-xs">
+                <a href={`mailto:${CONTACT.email}?subject=Workbench%20for%20Odoo`} className="flex-1 rounded-lg border border-white/10 px-3 py-2 text-center text-slate-200 hover:bg-white/5">
+                  ✉ Contact the developer
+                </a>
+                <a href={CONTACT.coffeeUrl} target="_blank" rel="noreferrer" className="flex-1 rounded-lg border border-white/10 px-3 py-2 text-center text-slate-200 hover:bg-white/5">
+                  ☕ Buy me a coffee
+                </a>
+              </div>
             </section>
           </>
         ) : null}

@@ -24,27 +24,32 @@ export function probeOdooPage(): PageProbe {
     view?: { type?: string };
     getLocalState?: () => { resId?: number };
   };
-  const w = window as unknown as {
-    odoo?: {
-      debug?: string;
-      info?: { server_version?: string };
-      __session_info__?: { server_version?: string; db?: string; is_admin?: boolean; is_system?: boolean };
-      __WOWL_DEBUG__?: { root?: { env?: { services?: { action?: { currentController?: Ctrl } } } } };
-    };
+  type SessionInfo = { server_version?: string; db?: string; is_admin?: boolean; is_system?: boolean };
+  type OdooGlobal = {
+    debug?: string;
+    info?: { server_version?: string; db?: string };
+    __session_info__?: SessionInfo;
+    session_info?: SessionInfo;
+    __WOWL_DEBUG__?: { root?: { env?: { services?: { action?: { currentController?: Ctrl } } } } };
   };
-  const odoo = w.odoo;
-  if (!odoo) return { isOdoo: false };
-  const info = odoo.__session_info__ ?? {};
+  const w = window as unknown as { odoo?: OdooGlobal; openerp?: OdooGlobal };
+  // Odoo ≥9 exposes `odoo`, Odoo ≤8 `openerp`. Some deployments (proxies,
+  // minified custom bundles) hide the global, so the web client's DOM counts too.
+  const odoo = w.odoo ?? w.openerp;
+  const domMarker = document.querySelector('.o_web_client, .o_action_manager, .o_main_navbar, .o_home_menu, body.openerp, .openerp_webclient_container');
+  if (!odoo && !domMarker) return { isOdoo: false };
+  // Odoo ≥16 `__session_info__`, Odoo ≤15 `session_info`, Odoo ≥17 also `info`.
+  const info: SessionInfo = odoo?.__session_info__ ?? odoo?.session_info ?? {};
   const probe: PageProbe = {
     isOdoo: true,
-    version: info.server_version ?? odoo.info?.server_version,
-    db: info.db,
-    debug: odoo.debug || undefined,
+    version: info.server_version ?? odoo?.info?.server_version,
+    db: info.db ?? odoo?.info?.db ?? document.querySelector('meta[name="database"]')?.getAttribute('content') ?? undefined,
+    debug: odoo?.debug || undefined,
     isAdmin: Boolean(info.is_admin || info.is_system)
   };
 
   try {
-    const ctrl = odoo.__WOWL_DEBUG__?.root?.env?.services?.action?.currentController;
+    const ctrl = odoo?.__WOWL_DEBUG__?.root?.env?.services?.action?.currentController;
     if (ctrl) {
       probe.model = ctrl.props?.resModel ?? ctrl.action?.res_model;
       probe.viewType = ctrl.props?.type ?? ctrl.view?.type;

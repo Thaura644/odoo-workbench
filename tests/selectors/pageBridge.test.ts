@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectOdooVersion, isOdooPage, readOdooPageContext } from '@/content/pageBridge';
+import { detectOdooVersion, isOdooPage, normalizeOdooVersion, readOdooPageContext } from '@/content/pageBridge';
 
 describe('pageBridge', () => {
   it('detects the Odoo version from page markers', () => {
@@ -37,5 +37,15 @@ describe('pageBridge', () => {
     expect(context.model).toBe('res.partner');
     expect(context.recordId).toBe(42);
     expect(context.route).toBe('/');
+  });
+});
+
+describe('normalizeOdooVersion', () => {
+  it('reads current, Odoo Online and enterprise version strings', () => {
+    expect(normalizeOdooVersion('19.0')).toBe('19');
+    expect(normalizeOdooVersion('19.0+e')).toBe('19');
+    expect(normalizeOdooVersion('saas~18.4')).toBe('18');
+    expect(normalizeOdooVersion('17.0-20240101')).toBe('17');
+    expect(normalizeOdooVersion('master')).toBe('unknown');
   });
 });

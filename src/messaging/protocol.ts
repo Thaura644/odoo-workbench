@@ -59,7 +59,9 @@ export type MessageType =
   | 'MICROLOG_ACTIVITY'
   | 'MICROLOG_DAILY_SUMMARY'
   | 'MICROLOG_CREATE_DRAFT'
-  | 'MICROLOG_AI_SUMMARY';
+  | 'MICROLOG_AI_SUMMARY'
+  // Team workspace (Team plan)
+  | 'TEAM_CALL';
 
 export interface BaseMessage<TType extends MessageType> {
   type: TType;
@@ -195,6 +197,16 @@ export interface DemoManageMessage extends BaseMessage<'DEMO_RECORDING_STATUS' |
   title?: string;
   hint?: string;
   say?: string;
+}
+
+/**
+ * Team workspace call. `action` is a server action (see server/lib/team.ts),
+ * plus two the worker assembles itself: 'demos.share' ({ scenarioId }) and
+ * 'usage.sync' (report this browser's recent totals).
+ */
+export interface TeamCallMessage extends BaseMessage<'TEAM_CALL'> {
+  action: string;
+  data?: Record<string, unknown>;
 }
 
 export interface EntitlementsResultMessage extends BaseMessage<'ENTITLEMENTS_RESULT'> {
@@ -489,7 +501,8 @@ export type WorkbenchMessage =
   | MicroLogAiSummaryMessage
   | LicenseSetMessage
   | PageInfoMessage
-  | DemoManageMessage;
+  | DemoManageMessage
+  | TeamCallMessage;
 
 // ---------------------------------------------------------------------------
 // Debug domain types
@@ -622,7 +635,8 @@ export function isWorkbenchMessage(value: unknown): value is WorkbenchMessage {
     'DEMO_REPLAY_NEXT', 'DEMO_REPLAY_STEP', 'RECORDING_STATE', 'TAB_DUPLICATE',
     'PEAK_PERF_START', 'PEAK_PERF_STOP', 'PEAK_PERF_LIVE', 'PEAK_PERF_LIVE_UPDATE', 'PEAK_PERF_ACTION',
     'MICROLOG_START', 'MICROLOG_STOP', 'MICROLOG_STATE', 'MICROLOG_SET_TASK', 'MICROLOG_MANUAL_ENTRY',
-    'MICROLOG_ACTIVITY', 'MICROLOG_DAILY_SUMMARY', 'MICROLOG_CREATE_DRAFT', 'MICROLOG_AI_SUMMARY'
+    'MICROLOG_ACTIVITY', 'MICROLOG_DAILY_SUMMARY', 'MICROLOG_CREATE_DRAFT', 'MICROLOG_AI_SUMMARY',
+    'TEAM_CALL'
   ];
   return knownTypes.includes(message.type);
 }

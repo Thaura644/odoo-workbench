@@ -21,6 +21,11 @@ check('optional_host_permissions', manifest.optional_host_permissions);
     }
   })
 );
+// Chrome silently drops these from optional_permissions; chrome.permissions.request then always fails.
+const NEVER_OPTIONAL = ['debugger', 'declarativeNetRequest', 'devtools', 'geolocation', 'mdns', 'proxy', 'tts', 'ttsEngine', 'wallpaper'];
+(manifest.optional_permissions ?? [])
+  .filter((name) => NEVER_OPTIONAL.includes(name))
+  .forEach((name) => errors.push(`optional_permissions: "${name}" can't be optional in Chrome; list it under permissions`));
 if ((manifest.description ?? '').length > 132) errors.push('description exceeds 132 characters');
 
 if (errors.length) {

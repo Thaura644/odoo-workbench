@@ -1,5 +1,6 @@
 import type { DemoScenario, DemoStep } from '@/modules/demo/demoEngine';
 import { redactSensitiveText } from '@/security/redaction';
+import { isProtectedDatabase } from '@/team/teamClient';
 
 export type ScenarioBaseline = {
   db?: string;
@@ -28,10 +29,12 @@ export type ReplayContext = {
   model?: string;
   recordId?: number;
   route?: string;
+  /** Team policy: database name patterns demos must never run on (e.g. "*-prod"). */
+  protectedDatabases?: string[];
 };
 
 export type SafetyWarning = {
-  code: 'WRONG_DATABASE' | 'WRONG_COMPANY' | 'MODEL_MISMATCH' | 'RECORD_NOT_FOUND' | 'ROUTE_MISMATCH';
+  code: 'PROTECTED_DATABASE' | 'WRONG_DATABASE' | 'WRONG_COMPANY' | 'MODEL_MISMATCH' | 'RECORD_NOT_FOUND' | 'ROUTE_MISMATCH';
   message: string;
 };
 
@@ -50,6 +53,10 @@ export type DemoStorage = {
  */
 export function evaluateSafetyRail(baseline: ScenarioBaseline | undefined, context: ReplayContext): SafetyWarning[] {
   const warnings: SafetyWarning[] = [];
+  const protectedBy = isProtectedDatabase(context.db, context.protectedDatabases ?? []);
+  if (protectedBy) {
+    warnings.push({ code: 'PROTECTED_DATABASE', message: `'${context.db}' is a protected database (team rule '${protectedBy}'). Open a test or demo database to replay.` });
+  }
   if (!baseline) return warnings;
 
   if (baseline.db && context.db && baseline.db !== context.db) {
@@ -267,7 +274,7 @@ export class DemoService {
     if (!scenario) return { ok: false, reason: 'Scenario not found' };
 
     const warnings = evaluateSafetyRail(scenario.baseline, context);
-    const blocking = warnings.filter((warning) => warning.code === 'WRONG_DATABASE' || warning.code === 'WRONG_COMPANY' || warning.code === 'ROUTE_MISMATCH');
+    const blocking = warnings.filter((warning) => warning.code === 'PROTECTED_DATABASE' || warning.code === 'WRONG_DATABASE' || warning.code === 'WRONG_COMPANY' || warning.code === 'ROUTE_MISMATCH');
     if (blocking.length > 0) {
       this.cursors.delete(scenarioId);
       return { ok: false, warnings: blocking, reason: blocking[0].message };

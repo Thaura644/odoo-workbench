@@ -23,6 +23,7 @@ import {
   type TaskContext
 } from '@/modules/microlog/microLogService';
 import type { DebugSnapshot, DebugWatcher, PeakPerfReport, WorkbenchMessage } from '@/messaging/protocol';
+import { DEFAULT_TEAM_POLICY, TEAM_POLICY_KEY, type TeamPolicy, type TeamResult } from '@/team/teamClient';
 
 export type SnapshotLike = DebugSnapshot;
 
@@ -30,8 +31,12 @@ export const ROUTER_KEYS = {
   context: 'owb.context',
   debugSessions: 'owb.debug.sessions',
   snapshots: 'owb.debug.snapshots',
-  aiConfig: 'owb.ai.config'
+  aiConfig: 'owb.ai.config',
+  teamUsageSyncedAt: 'owb.team.usageSyncedAt'
 } as const;
+
+/** Team usage totals are pushed at most this often (after debug sessions and timer stops). */
+const TEAM_USAGE_SYNC_MS = 10 * 60 * 1000;
 
 export const SNAPSHOT_HISTORY_LIMIT = 20;
 
@@ -69,8 +74,8 @@ export type RouterDeps = {
     release: (licenseKey: string) => Promise<void>;
     currentKey: () => Promise<string | undefined>;
   };
-  /** Whether the optional `debugger` permission has been granted. */
-  hasDebuggerPermission?: () => Promise<boolean>;
+  /** Team plan workspace API (server/api/team.ts). */
+  team?: { call: (action: string, data?: unknown) => Promise<TeamResult> };
   /** Whether Workbench may run on the site of this URL. */
   isSiteAllowed?: (url: string) => Promise<boolean>;
   /** Extension page that asks the user to allow a site, then opens `then`. */
@@ -157,7 +162,45 @@ export class MessageRouter {
   /** Latest Odoo page context reported by the content script. */
   private async pageContext(): Promise<ReplayContext> {
     const context = await this.deps.repository.read<ReplayContext | undefined>('session', ROUTER_KEYS.context, undefined);
-    return context ?? {};
+    const policy = await this.teamPolicy();
+    return { ...(context ?? {}), protectedDatabases: policy.protectedDatabases };
+  }
+
+  /** Last team policy fetched from the team server (defaults when not on a team). */
+  private async teamPolicy(): Promise<TeamPolicy> {
+    if (!(await this.deps.entitlements.isAllowed('businessLicense').catch(() => false))) return DEFAULT_TEAM_POLICY;
+    return { ...DEFAULT_TEAM_POLICY, ...(await this.deps.repository.read<Partial<TeamPolicy>>('local', TEAM_POLICY_KEY, {})) };
+  }
+
+  /** This browser's totals for the last 7 days: tracked time and Debug Watch findings. No record names. */
+  private async usageDays(now = Date.now()): Promise<Array<Record<string, unknown>>> {
+    const snapshots = await this.deps.repository.read<SnapshotLike[]>('local', ROUTER_KEYS.snapshots, []);
+    const days: Array<Record<string, unknown>> = [];
+    for (let i = 0; i < 7; i += 1) {
+      const date = localDate(now - i * 86_400_000);
+      const summary = await this.deps.microLog.dailySummary(date).catch(() => undefined);
+      const sessions = snapshots.filter((snapshot) => snapshot && localDate(snapshot.capturedAt) === date);
+      const issues = sessions.flatMap((snapshot) => snapshot.issues ?? []);
+      days.push({
+        date,
+        trackedMinutes: Math.round((summary?.totalMs ?? 0) / 60_000),
+        billableMinutes: Math.round((summary?.billableMs ?? 0) / 60_000),
+        debugSessions: sessions.length,
+        criticalIssues: issues.filter((issue) => issue.severity === 'critical').length,
+        warningIssues: issues.filter((issue) => issue.severity === 'warning').length
+      });
+    }
+    return days;
+  }
+
+  /** Push usage totals to the team dashboard (Team plan only, throttled). */
+  async syncTeamUsage(force = false): Promise<TeamResult | undefined> {
+    if (!this.deps.team || !(await this.deps.entitlements.isAllowed('businessLicense').catch(() => false))) return undefined;
+    const last = await this.deps.repository.read<number>('local', ROUTER_KEYS.teamUsageSyncedAt, 0);
+    if (!force && Date.now() - last < TEAM_USAGE_SYNC_MS) return undefined;
+    const result = await this.deps.team.call('usage.report', { days: await this.usageDays() });
+    if (result.ok) await this.deps.repository.write('local', ROUTER_KEYS.teamUsageSyncedAt, Date.now());
+    return result;
   }
 
   private licenseTier(tier: 'free' | 'pro' | 'business'): ModuleTier {
@@ -227,9 +270,6 @@ export class MessageRouter {
         if (!(await this.deps.entitlements.isAllowed('debugMode'))) {
           return { ok: false, error: 'Debug mode is not enabled for this license' };
         }
-        if (this.deps.hasDebuggerPermission && !(await this.deps.hasDebuggerPermission())) {
-          return { ok: false, needsPermission: 'debugger', error: 'Allow performance checks first: open the Workbench panel → Debug → Start performance check.' };
-        }
         try {
           const tabId = await this.resolveTabId(message.tabId);
           const watchers = await this.deps.debugWatch.start(tabId, message.watchers);
@@ -261,6 +301,7 @@ export class MessageRouter {
           await this.deps.sendMessageToTab(tabId, {
             type: 'DEBUG_STATE', tabId, attached: false, timestamp: Date.now()
           }).catch(() => undefined);
+          void this.syncTeamUsage().catch(() => undefined);
           return { ok: true, tabId, attached: this.deps.debugWatch.isAttached(tabId), snapshot };
         } catch (error) {
           return errorResponse(error);
@@ -369,6 +410,7 @@ export class MessageRouter {
           billable: (message as { billable?: boolean }).billable
         });
         if (!entry) return { ok: true, stopped: true, recorded: false, reason: 'Session too short to record' };
+        void this.syncTeamUsage().catch(() => undefined);
         return { ok: true, stopped: true, recorded: true, entry };
       }
 
@@ -567,6 +609,8 @@ export class MessageRouter {
           const error =
             license?.reason === 'seat_limit'
               ? `This Team plan already has ${license.seats?.limit ?? 5} people using it. Ask a teammate to press “Remove key” in their Workbench to free a seat, or buy another plan.`
+              : license?.reason === 'removed'
+                ? 'Your team admin removed this browser from the Team plan. Ask them to add you back from the Team tab.'
               : license?.reason === 'offline'
                 ? 'Could not reach the license server. Check your connection and try again.'
                 : 'License key is not active. Check your Whop membership.';
@@ -743,7 +787,9 @@ export class MessageRouter {
           }
 
           const proAllowed = await this.deps.entitlements.isAllowed('aiDiagnosis');
-          const gateway = proAllowed ? await this.deps.loadAiGateway() : undefined;
+          // A team admin can switch AI off for the whole team; the offline summary still works.
+          const teamAllowsAi = (await this.teamPolicy()).allowAiDiagnosis;
+          const gateway = proAllowed && teamAllowsAi ? await this.deps.loadAiGateway() : undefined;
 
           if (gateway) {
             try {
@@ -772,13 +818,53 @@ export class MessageRouter {
           return {
             ok: true,
             diagnosis: localDiagnose(snapshot),
-            note: proAllowed
+            note: !teamAllowsAi
+              ? 'Your team admin turned AI diagnosis off; this is the offline summary.'
+              : proAllowed
               ? 'Configure an HTTPS AI gateway in the AI section for full AI diagnosis.'
               : 'Offline smart summary (free). Full AI diagnosis is a Pro feature.'
           };
         } catch (error) {
           return errorResponse(error);
         }
+      }
+
+      // ------------------------------------------------------------------
+      // Team workspace (Team plan)
+      // ------------------------------------------------------------------
+      case 'TEAM_CALL': {
+        if (!this.deps.team) return { ok: false, error: 'Team workspace unavailable' };
+        if (!(await this.deps.entitlements.isAllowed('businessLicense'))) {
+          return { ok: false, upgrade: true, error: 'Team features need a Team plan license.' };
+        }
+        const data = message.data ?? {};
+        if (message.action === 'usage.sync') return (await this.syncTeamUsage(true)) ?? { ok: false, error: 'Team usage unavailable' };
+        if (message.action === 'demos.share') {
+          // Same compact payload as share links; stored in the team library instead of a URL.
+          const scenario = (await this.deps.demoService.listScenarios()).find((item) => item.id === data.scenarioId);
+          if (!scenario || scenario.steps.length === 0) return { ok: false, error: 'Demo not found' };
+          const url = await encodeShare({
+            title: scenario.title,
+            startUrl: scenario.startUrl ?? startUrlOf(scenario.steps),
+            createdAt: scenario.createdAt,
+            steps: scenario.steps.map(({ id: _id, at: _at, ...step }) => step)
+          });
+          return this.deps.team.call('demos.add', { title: scenario.title, payload: url.replace(/^.*#d=/, ''), steps: scenario.steps.length });
+        }
+        const result = await this.deps.team.call(message.action, data);
+        // Keep the policy locally so replay and AI checks work offline.
+        const policy = result.ok ? (result.policy as Partial<TeamPolicy> | undefined) : undefined;
+        if (policy) {
+          await this.deps.repository.write('local', TEAM_POLICY_KEY, { ...DEFAULT_TEAM_POLICY, ...policy });
+          // Team-wide AI gateway, unless this browser has its own.
+          const ownAi = await this.deps.repository.read<{ endpoint?: string; fromTeam?: boolean } | undefined>('local', ROUTER_KEYS.aiConfig, undefined);
+          if (policy.aiGatewayUrl && (!ownAi?.endpoint || ownAi.fromTeam)) {
+            await this.deps.repository.write('local', ROUTER_KEYS.aiConfig, { endpoint: policy.aiGatewayUrl, fromTeam: true });
+          } else if (!policy.aiGatewayUrl && ownAi?.fromTeam) {
+            await this.deps.repository.remove('local', ROUTER_KEYS.aiConfig);
+          }
+        }
+        return result;
       }
 
       default:
