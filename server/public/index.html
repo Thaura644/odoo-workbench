@@ -4,96 +4,438 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Workbench for Odoo</title>
-<meta name="description" content="Debug, demo and time-track inside the Odoo web client. A Chrome extension for Odoo developers and consultants.">
+<meta name="description" content="The toolbox the Odoo web client never had: field inspector, performance checks, safe demo replay, time-to-timesheet tracking and a Team workspace. A Chrome extension for Odoo developers, consultants and partners.">
+<meta property="og:title" content="Workbench for Odoo">
+<meta property="og:description" content="Build, debug and demo Odoo faster and safer, and turn your working time into timesheets. All inside the Odoo web client.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23714b67'/><text x='50' y='66' font-size='50' text-anchor='middle' fill='white'>⚙</text></svg>">
 <style>
-:root{--bg:#faf8fb;--fg:#1e1b2e;--muted:#5d5670;--card:#fff;--line:#e7e1ea;--brand:#714b67;--brand-2:#875a7b;--accent:#0e7490}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121018;--fg:#ece8f1;--muted:#a59db3;--card:#1b1823;--line:#2c2736;--brand:#b07aa1;--brand-2:#c792b8;--accent:#22a5c3}}
-:root[data-theme="dark"]{--bg:#121018;--fg:#ece8f1;--muted:#a59db3;--card:#1b1823;--line:#2c2736;--brand:#b07aa1;--brand-2:#c792b8;--accent:#22a5c3}
+:root{--bg:#faf8fb;--fg:#1e1b2e;--muted:#5d5670;--card:#fff;--soft:#f3eef2;--line:#e7e1ea;--brand:#714b67;--brand-2:#875a7b;--accent:#0e7490;--ok:#15803d;--warn:#b45309;--bad:#b91c1c;--panel:#0f172a;--panel-2:#1e293b;--panel-fg:#e2e8f0;--panel-muted:#94a3b8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121018;--fg:#ece8f1;--muted:#a59db3;--card:#1b1823;--soft:#221e2c;--line:#2c2736;--brand:#b07aa1;--brand-2:#c792b8;--accent:#22a5c3;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171}}
+:root[data-theme="dark"]{--bg:#121018;--fg:#ece8f1;--muted:#a59db3;--card:#1b1823;--soft:#221e2c;--line:#2c2736;--brand:#b07aa1;--brand-2:#c792b8;--accent:#22a5c3;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
-.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
-header{display:flex;align-items:center;justify-content:space-between;padding:20px 0}
-.logo{display:flex;align-items:center;gap:10px;font-weight:700}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden}
+a{color:var(--brand)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:18px 0;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--fg);text-decoration:none}
 .logo span{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--brand);color:#fff}
 nav a{color:var(--muted);text-decoration:none;margin-left:18px;font-size:14px}
-.hero{padding:56px 0 40px;text-align:center}
-.hero h1{font-size:clamp(32px,6vw,54px);line-height:1.1;margin:0 0 16px;letter-spacing:-.02em}
-.hero h1 em{font-style:normal;color:var(--brand)}
-.hero p{max-width:640px;margin:0 auto 28px;color:var(--muted);font-size:18px}
-.btn{display:inline-block;padding:12px 22px;border-radius:999px;font-weight:600;text-decoration:none;margin:4px}
+nav a:hover{color:var(--brand)}
+.btn{display:inline-block;padding:12px 22px;border-radius:999px;font-weight:600;text-decoration:none;margin:4px;border:0;font-size:16px;cursor:pointer}
 .btn.primary{background:var(--brand);color:#fff}.btn.primary:hover{background:var(--brand-2)}
-.btn.ghost{border:1px solid var(--line);color:var(--fg)}
-.note{font-size:13px;color:var(--muted);margin-top:10px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:24px 0 56px}
+.btn.ghost{border:1px solid var(--line);color:var(--fg);background:transparent}.btn.ghost:hover{border-color:var(--brand)}
+.eyebrow{display:inline-block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--brand)}
+h1,h2,h3{letter-spacing:-.015em}
+h2{font-size:clamp(26px,4vw,36px);line-height:1.15;margin:6px 0 10px}
+.sub{color:var(--muted);max-width:680px;margin:0 0 28px;font-size:17px}
+.center{text-align:center}.center .sub{margin-left:auto;margin-right:auto}
+section.block{padding:72px 0;border-top:1px solid var(--line)}
+
+/* Hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:48px;align-items:center;padding:48px 0 72px}
+.hero h1{font-size:clamp(34px,5.6vw,58px);line-height:1.05;margin:10px 0 18px}
+.hero h1 em{font-style:normal;color:var(--brand)}
+.hero p.lead{color:var(--muted);font-size:19px;margin:0 0 26px;max-width:560px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chip{font-size:13px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 12px;background:var(--card)}
+
+/* Product mock */
+.mock{position:relative}
+.panel{background:var(--panel);color:var(--panel-fg);border-radius:18px;padding:16px;box-shadow:0 30px 60px -20px #1e1b2e55,0 0 0 1px #ffffff14;font-size:13px;max-width:380px;margin-left:auto}
+.panel .bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.panel .bar b{display:flex;align-items:center;gap:8px}
+.panel .bar b i{font-style:normal;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#714b67;font-size:12px}
+.pill{font-size:11px;border-radius:999px;padding:2px 8px;background:#10b98133;color:#6ee7b7}
+.tabs{display:grid;grid-template-columns:repeat(6,1fr);text-align:center;font-size:10px;color:var(--panel-muted);border-bottom:1px solid #ffffff14;padding-bottom:8px;margin-bottom:12px}
+.tabs .on{color:#fff;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.tile{background:var(--panel-2);border-radius:10px;padding:8px}
+.tile small{display:block;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--panel-muted)}
+.tile strong{font-size:16px}
+.issue{border-radius:10px;padding:8px 10px;margin-top:6px;border:1px solid}
+.issue.c{background:#ef444422;border-color:#ef44444d;color:#fca5a5}
+.issue.w{background:#f59e0b22;border-color:#f59e0b4d;color:#fcd34d}
+.issue div{color:var(--panel-fg);opacity:.85;font-size:12px}
+.report{display:flex;gap:6px;align-items:center;margin:8px 0 2px;font-size:11px;color:var(--panel-muted)}
+.report span{border:1px solid #ffffff22;border-radius:6px;padding:1px 7px;color:var(--panel-fg)}
+.float{position:absolute;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:13px;box-shadow:0 12px 30px -12px #1e1b2e44}
+.float.a{right:150px;top:-64px}.float.b{left:12px;bottom:-18px}
+.float b{display:block;font-size:12px;color:var(--muted);font-weight:600}
+
+/* Strip */
+.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:0 0 64px}
+.stat{border-left:3px solid var(--brand);padding:4px 0 4px 14px}
+.stat strong{display:block;font-size:20px}
+.stat span{color:var(--muted);font-size:14px}
+
+/* Feature rows */
+.feature{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center;padding:40px 0}
+.feature.flip .text{order:2}
+.feature h3{font-size:26px;margin:6px 0 10px}
+.feature p{color:var(--muted);margin:0 0 14px}
+.ticks{list-style:none;padding:0;margin:0}
+.ticks li{padding-left:26px;position:relative;margin:8px 0}
+.ticks li::before{content:"✓";position:absolute;left:0;color:var(--brand);font-weight:700}
+.tier{font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;margin-left:8px;vertical-align:middle;background:var(--soft);color:var(--brand)}
+.visual{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;min-height:220px}
+.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);border-radius:10px;padding:12px 14px;overflow-x:auto;white-space:pre}
+.hover{display:inline-block;background:var(--panel);color:var(--panel-fg);border-radius:8px;padding:6px 10px;font:12px ui-monospace,monospace;margin-top:10px}
+.field{border:2px dashed var(--brand);border-radius:8px;padding:10px 12px;display:flex;justify-content:space-between;color:var(--muted);font-size:14px}
+.steps-v{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps-v li{counter-increment:s;display:flex;gap:12px;align-items:flex-start;margin:10px 0;font-size:14px}
+.steps-v li::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700}
+.alert{border-radius:10px;padding:10px 12px;background:#b91c1c14;border:1px solid #b91c1c40;color:var(--bad);font-size:14px;margin-top:12px}
+.bars{display:flex;align-items:flex-end;gap:6px;height:90px;margin:10px 0}
+.bars i{flex:1;background:var(--brand);border-radius:4px 4px 0 0;opacity:.85}
+.row{display:flex;justify-content:space-between;font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.row span{color:var(--muted)}
+
+/* Innovation grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
-.card h3{margin:6px 0 6px;font-size:17px}.card p{margin:0;color:var(--muted);font-size:14px}
+.card h3{margin:8px 0 6px;font-size:17px}.card p{margin:0;color:var(--muted);font-size:14px}
 .ico{font-size:24px}
-h2{text-align:center;font-size:28px;margin:0 0 8px}
-.sub{text-align:center;color:var(--muted);margin:0 0 24px}
-.price{font-size:30px;font-weight:700;margin:6px 0}.price small{font-size:14px;color:var(--muted);font-weight:500}
-.steps{margin:12px 0 0;padding-left:22px;color:var(--muted)}.steps li{margin:8px 0}.steps b{color:var(--fg)}
-.card ul{padding-left:18px;margin:12px 0 0;color:var(--muted);font-size:14px}
-#period button{font:inherit;font-size:14px;border:1px solid var(--line);background:none;color:var(--muted);border-radius:999px;padding:6px 14px;cursor:pointer}#period button[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
-.card.featured{border:2px solid var(--brand)}
+.grid.six{grid-template-columns:repeat(3,minmax(0,1fr))}
+.visual,.text{min-width:0}
+
+/* Audience */
+.who{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.who .card p{font-size:14px}
+
+/* Pricing */
+#period{display:flex;justify-content:center;gap:6px;margin:0 0 24px}
+#period button{font:inherit;font-size:14px;border:1px solid var(--line);background:none;color:var(--muted);border-radius:999px;padding:6px 14px;cursor:pointer}
+#period button[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+.price{font-size:32px;font-weight:700;margin:6px 0}.price small{font-size:14px;color:var(--muted);font-weight:500}
+.plans .card ul{padding-left:18px;margin:12px 0 0;color:var(--muted);font-size:14px}
+.plans .card ul li{margin:5px 0}
+.card.featured{border:2px solid var(--brand);position:relative}
+.card.featured::after{content:"Most popular";position:absolute;top:-11px;right:16px;background:var(--brand);color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:2px 10px}
 .tag{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--brand)}
-footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--muted);font-size:13px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+
+/* FAQ */
+details{border-bottom:1px solid var(--line);padding:14px 0}
+summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--brand);font-size:20px;line-height:1}
+details[open] summary::after{content:"–"}
+details p{color:var(--muted);margin:10px 0 0}
+
+/* CTA + footer */
+.cta{background:var(--brand);color:#fff;border-radius:24px;padding:48px 24px;text-align:center;margin:24px 0 64px}
+.cta h2{color:#fff}.cta p{color:#ffffffd0;max-width:560px;margin:0 auto 22px}
+.cta .btn.primary{background:#fff;color:#714b67}
+.cta .btn.ghost{color:#fff;border-color:#ffffff66}
+footer{border-top:1px solid var(--line);padding:28px 0 44px;color:var(--muted);font-size:14px;display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
 footer a{color:var(--muted)}
+footer .links a{margin-right:14px}
+
+@media (max-width:900px){
+  .hero,.feature{grid-template-columns:minmax(0,1fr);gap:28px}
+  .grid.six{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .feature.flip .text{order:0}
+  .panel{margin:0 auto}
+  .float{display:none}
+  .strip,.who{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:520px){
+  nav a{margin:0 12px 0 0}
+  .strip,.who,.grid.six{grid-template-columns:minmax(0,1fr)}
+  .tiles{grid-template-columns:repeat(2,1fr)}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <div class="logo"><span>⚙</span> Workbench for Odoo</div>
-    <nav><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="/docs">Help</a><a href="/privacy">Privacy</a></nav>
+  <header class="top">
+    <a class="logo" href="/"><span>⚙</span> Workbench for Odoo</a>
+    <nav><a href="#features">Features</a><a href="#why">Why Workbench</a><a href="#team">Team</a><a href="#pricing">Pricing</a><a href="/docs">Help</a></nav>
   </header>
 
+  <!-- Hero -->
   <section class="hero">
-    <h1>Build, debug and demo Odoo <em>faster and safer</em></h1>
-    <p>A Chrome extension for Odoo developers and consultants. Inspect pages, watch runtime performance, replay demos and turn your working time into timesheets, all inside the Odoo web client.</p>
-    <a class="btn primary" href="https://whop.com/orbit-website-flax-vercel-app/odoo-workbench/">Get Workbench</a>
-    <a class="btn ghost" href="#pricing">See pricing</a>
-    <p class="note">Chrome Web Store listing coming soon · Works with Odoo 16, 17, 18 (Online, Odoo.sh, self-hosted)</p>
-  </section>
-
-  <section id="start" class="card" style="margin:8px 0 32px">
-    <h2 style="text-align:left;font-size:22px">Get started in 3 steps</h2>
-    <ol class="steps">
-      <li><b>Pin it.</b> Click the puzzle icon 🧩 in Chrome's toolbar and pin <b>Workbench for Odoo</b>.</li>
-      <li><b>Open Odoo.</b> Log in to your Odoo (or reload the tab if it was already open). A ⚙ button appears in the bottom-right corner.</li>
-      <li><b>Click ⚙ or press Alt+Shift+O.</b> The side panel opens with a 30-second tour. Try <b>Inspect fields</b> first.</li>
-    </ol>
-  </section>
-
-  <section id="features" class="grid">
-    <div class="card"><div class="ico">🔍</div><h3>Field inspector</h3><p>Hover any field, column or button to see its technical name, and click to copy it. You also get the model, record ID and XML ID without developer mode.</p></div>
-    <div class="card"><div class="ico">🐞</div><h3>Debug Watch</h3><p>One click to find slow RPCs, failed requests, console errors, long tasks, low FPS and DOM bloat, ranked by severity.</p></div>
-    <div class="card"><div class="ico">⚡</div><h3>Peak Performance</h3><p>Live performance score, leak detection and an AI diagnosis through your own redacted gateway.</p></div>
-    <div class="card"><div class="ico">🎬</div><h3>Demo Flow</h3><p>Record a demo path once, then replay it step by step with highlights and a wrong-database safety rail.</p></div>
-    <div class="card"><div class="ico">⏱</div><h3>MicroLog</h3><p>A context-aware timer that knows which task you're on, then pushes to Odoo timesheets in one click.</p></div>
-    <div class="card"><div class="ico">👥</div><h3>Team</h3><p>A shared demo library and workspaces, a usage dashboard, and admin rules that keep demos off production.</p></div>
-  </section>
-
-  <section id="pricing">
-    <h2>Pricing</h2>
-    <p class="sub">Start free. Upgrade when your team needs more.</p>
-    <p class="sub" id="period" hidden><button type="button" data-period="monthly" aria-pressed="true">Monthly</button> <button type="button" data-period="yearly" aria-pressed="false">Yearly · 2 months free</button></p>
-    <div class="grid">
-      <div class="card"><span class="tag">Starter</span><div class="price">$0</div><p>For trying it on your own Odoo.</p>
-        <ul><li>Field inspector &amp; record info (model, ID, XML ID)</li><li>One-click developer mode</li><li>Debug Watch &amp; offline diagnostics</li><li>5 guided demos · 3 share links every 5 days</li><li>Time tracker &amp; daily summary</li></ul></div>
-      <div class="card featured"><span class="tag">Pro</span><div class="price" data-monthly="$6 <small>/ month</small>" data-yearly="$60 <small>/ year</small>">$6 <small>/ month</small></div><p>For developers who debug every day.</p>
-        <ul><li>Full debugging suite</li><li>Live performance monitoring</li><li>Unlimited demos &amp; share links</li><li>AI diagnosis · priority support</li></ul></div>
-      <div class="card"><span class="tag">Team</span><div class="price" data-monthly="$20 <small>/ month</small>" data-yearly="$200 <small>/ year</small>">$20 <small>/ month</small></div><p>For Odoo partners and in-house teams of up to 5 people.</p>
-        <ul><li>Everything in Pro, for up to 5 people</li><li>Push tracked time to Odoo timesheets</li><li>Shared demo library &amp; workspaces</li><li>Usage dashboard &amp; admin controls</li><li>Guided team setup</li></ul></div>
-      <div class="card"><span class="tag">Enterprise</span><div class="price">Custom</div><p>For larger organisations.</p>
-        <ul><li>More than 5 people</li><li>SSO &amp; advanced permissions</li><li>SLA support</li><li>Custom integrations</li></ul></div>
+    <div>
+      <span class="eyebrow">For Odoo developers, consultants &amp; partners</span>
+      <h1>The toolbox the Odoo web client <em>never had</em></h1>
+      <p class="lead">Technical names on hover, performance problems ranked for you, demos that refuse to run on production, and a timer that turns your day into timesheets. One side panel, right inside Odoo.</p>
+      <a class="btn primary" href="https://chromewebstore.google.com/search/Workbench%20for%20Odoo" target="_blank" rel="noopener">Add to Chrome, free</a>
+      <a class="btn ghost" href="#features">See what it does</a>
+      <div class="chips">
+        <span class="chip">Odoo 16 · 17 · 18 (19 in testing)</span>
+        <span class="chip">Online · Odoo.sh · self-hosted</span>
+        <span class="chip">On the Chrome Web Store · Edge · Brave</span>
+        <span class="chip">No cookies or passwords stored</span>
+      </div>
     </div>
-    <p style="text-align:center"><a class="btn primary" id="buy-pro" href="https://whop.com/checkout/plan_Z7cXSvdowu5nC">Get Pro · $6/mo</a> <a class="btn ghost" id="buy-team" href="https://whop.com/checkout/plan_OKogs6k2IrSss">Get Team · $20/mo</a></p>
+    <div class="mock" aria-hidden="true">
+      <div class="float a"><b>Hover any field</b><code>partner_id</code> · many2one</div>
+      <div class="panel">
+        <div class="bar"><b><i>⚙</i> Workbench</b><span class="pill">Team</span></div>
+        <div class="tabs"><span>🏠<br>Home</span><span class="on">🐞<br>Debug</span><span>🎬<br>Demo</span><span>⏱<br>Time</span><span>👥<br>Team</span><span>⭐<br>Plan</span></div>
+        <div class="report">Report: <span>Copy</span><span>⬇ .md</span><span>⬇ .json</span></div>
+        <div class="tiles">
+          <div class="tile"><small>Requests</small><strong>148</strong></div>
+          <div class="tile"><small>Avg RPC</small><strong>412ms</strong></div>
+          <div class="tile"><small>Slow</small><strong>6</strong></div>
+        </div>
+        <div class="issue c"><strong>Slow RPC: sale.order/web_search_read</strong><div>3.8 s on a list of 80 rows. Check stored computed fields and indexes.</div></div>
+        <div class="issue w"><strong>Large DOM (21,400 nodes)</strong><div>Limit list rows or group the view.</div></div>
+      </div>
+      <div class="float b"><b>Safety rail</b>🛑 “acme-prod” is protected: replay stopped</div>
+    </div>
   </section>
+
+  <div class="strip">
+    <div class="stat"><strong>0 setup</strong><span>Detects Odoo on any domain, starts by itself</span></div>
+    <div class="stat"><strong>1 click</strong><span>From slow page to ranked, shareable findings</span></div>
+    <div class="stat"><strong>0 servers</strong><span>Demo share links live entirely in the URL</span></div>
+    <div class="stat"><strong>5 seats</strong><span>One Team key, no accounts to create</span></div>
+  </div>
+</div>
+
+<div class="wrap">
+  <!-- Features -->
+  <section class="block" id="features">
+    <div class="center">
+      <span class="eyebrow">Everything in one panel</span>
+      <h2>Build, debug, demo and bill, without leaving Odoo</h2>
+      <p class="sub">Six tools that used to be six browser tabs, a notebook and a spreadsheet.</p>
+    </div>
+
+    <div class="feature">
+      <div class="text">
+        <span class="eyebrow">🔍 Field inspector</span><span class="tier">Starter</span>
+        <h3>Every technical name, one hover away</h3>
+        <p>Stop opening developer mode and digging through views. Hover a field, column or button to see what it really is, then click to copy it.</p>
+        <ul class="ticks">
+          <li>Technical names for fields, list columns and buttons</li>
+          <li>Model, record ID and XML ID of the current page</li>
+          <li>Developer mode on or off in one click, with or without assets</li>
+        </ul>
+      </div>
+      <div class="visual" aria-hidden="true">
+        <div class="field"><span>Customer</span><span>Azure Interior</span></div>
+        <div class="hover">partner_id · many2one → res.partner · click to copy</div>
+        <div class="code" style="margin-top:16px">model   sale.order
+record  #1042
+xml id  sale.action_quotations_with_onboarding</div>
+      </div>
+    </div>
+
+    <div class="feature flip">
+      <div class="text">
+        <span class="eyebrow">🐞 Debug Watch</span><span class="tier">Starter</span>
+        <h3>Find out why Odoo is slow, in one minute</h3>
+        <p>Start a performance check, use Odoo as usual, stop. Workbench watches the tab with Chrome’s own debugger and hands you a ranked list of what is actually wrong.</p>
+        <ul class="ticks">
+          <li>Slow and failed server calls, console errors</li>
+          <li>Long tasks, low frame rate and oversized pages</li>
+          <li>Ranked by severity, with Odoo-specific advice</li>
+          <li><b>Export the report</b> as Markdown or JSON for a ticket, a colleague or a client</li>
+        </ul>
+      </div>
+      <div class="visual" aria-hidden="true">
+        <div class="row"><strong>Slow RPC</strong><span style="color:var(--bad)">critical · 3.8 s</span></div>
+        <div class="row"><strong>Failed request /web/action/load</strong><span style="color:var(--bad)">critical</span></div>
+        <div class="row"><strong>Repeated endpoint (×14)</strong><span style="color:var(--warn)">warning</span></div>
+        <div class="row"><strong>Large DOM (21,400 nodes)</strong><span style="color:var(--warn)">warning</span></div>
+        <div class="row"><strong>Console error in Owl component</strong><span>info</span></div>
+      </div>
+    </div>
+
+    <div class="feature">
+      <div class="text">
+        <span class="eyebrow">⚡ Peak Performance &amp; AI</span><span class="tier">Pro</span>
+        <h3>A live score, leak detection and a second opinion</h3>
+        <p>Keep a running 0–100 score while you click around, catch memory that keeps growing, and get a plain-language diagnosis.</p>
+        <ul class="ticks">
+          <li>Live performance score for the current page</li>
+          <li>Memory-leak detection and one-click reclaim actions</li>
+          <li>Offline summary on every plan; full AI diagnosis through <b>your own</b> gateway on Pro</li>
+          <li>Emails, tokens, phone and VAT numbers are redacted before anything leaves the browser</li>
+        </ul>
+      </div>
+      <div class="visual" aria-hidden="true">
+        <div style="display:flex;align-items:baseline;gap:10px"><strong style="font-size:48px;color:var(--ok)">86</strong><span style="color:var(--muted)">/ 100 · page health</span></div>
+        <div class="bars"><i style="height:40%"></i><i style="height:55%"></i><i style="height:50%"></i><i style="height:70%"></i><i style="height:62%"></i><i style="height:80%"></i><i style="height:86%"></i></div>
+        <div class="code">“Most time is spent in web_search_read on sale.order.
+Add an index on the filtered field or store the
+computed amount_to_invoice.”</div>
+      </div>
+    </div>
+
+    <div class="feature flip">
+      <div class="text">
+        <span class="eyebrow">🎬 Demo Flow</span><span class="tier">Starter · Pro</span>
+        <h3>Record a demo once. Present it flawlessly, every time.</h3>
+        <p>Click through your demo once. Workbench turns it into steps you can annotate with what to say, then coaches you through it live with highlights on the screen.</p>
+        <ul class="ticks">
+          <li>Step-by-step replay with on-screen highlights and talk-track notes</li>
+          <li><b>Safety rail:</b> stops if you are on the wrong database or company</li>
+          <li>Share links carry the whole demo in the link; nothing is uploaded</li>
+          <li>A shared demo opens on <i>your</i> Odoo site, not the one it was recorded on</li>
+        </ul>
+      </div>
+      <div class="visual" aria-hidden="true">
+        <ol class="steps-v">
+          <li>Open Sales › Quotations</li>
+          <li>Click <b>New</b> and pick “Azure Interior”</li>
+          <li>Add the Office Chair line · <i>“Mention the volume discount”</i></li>
+          <li>Confirm the order</li>
+        </ol>
+        <div class="alert">🛑 Wrong database open: recorded on “demo” but this tab is on “production”. Replay stopped.</div>
+      </div>
+    </div>
+
+    <div class="feature">
+      <div class="text">
+        <span class="eyebrow">⏱ MicroLog</span><span class="tier">Starter · Team</span>
+        <h3>Your day, turned into timesheets</h3>
+        <p>A timer that knows which Odoo task or record you are on, sets idle time aside, and writes a daily summary. On Team, one click sends it to Odoo timesheets.</p>
+        <ul class="ticks">
+          <li>Context-aware timer that follows the task you are on</li>
+          <li>Daily and weekly summaries, billable vs non-billable</li>
+          <li>Push to Odoo timesheets under your own user and access rights</li>
+        </ul>
+      </div>
+      <div class="visual" aria-hidden="true">
+        <div class="row"><strong>Acme · Inventory migration</strong><span>2 h 40</span></div>
+        <div class="row"><strong>Bolt Ltd · Invoice layout</strong><span>1 h 15</span></div>
+        <div class="row"><strong>Internal · Code review</strong><span>0 h 50</span></div>
+        <div class="row"><strong>Total today</strong><strong>4 h 45 · 3 h 55 billable</strong></div>
+        <a class="btn primary" style="margin:14px 0 0;font-size:14px;padding:8px 16px" tabindex="-1">Push to Odoo timesheets</a>
+      </div>
+    </div>
+
+    <div class="feature flip">
+      <div class="text">
+        <span class="eyebrow">🗂 Workspaces</span><span class="tier">Pro</span>
+        <h3>Every client’s tabs, one click away</h3>
+        <p>Save the tabs of a window (a client’s databases, the menus you demo, the docs you need) under one name, and reopen them together whenever you switch client. Workbench also keeps each Odoo instance’s tabs in one named tab group.</p>
+        <ul class="ticks">
+          <li>Save and reopen a whole window of tabs</li>
+          <li>Same-site tab grouping, only when you agree</li>
+          <li>Share workspaces with your team on the Team plan</li>
+        </ul>
+      </div>
+      <div class="visual" aria-hidden="true">
+        <div class="row"><strong>Acme month end</strong><span>6 tabs · Open</span></div>
+        <div class="row"><strong>Bolt go-live checklist</strong><span>9 tabs · Open</span></div>
+        <div class="row"><strong>Sales demo kit</strong><span>4 tabs · Open</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Team -->
+  <section class="block" id="team">
+    <div class="center">
+      <span class="eyebrow">👥 Team plan</span>
+      <h2>A shared workbench for your whole delivery team</h2>
+      <p class="sub">One key for up to five people. No accounts, no invites to accept: whoever enters the key gets a seat, and the first person becomes admin.</p>
+    </div>
+    <div class="grid six">
+      <div class="card"><div class="ico">📚</div><h3>Shared demo library</h3><p>Record a demo once; every consultant presents it on their own Odoo with one click.</p></div>
+      <div class="card"><div class="ico">📊</div><h3>Usage dashboard</h3><p>Hours tracked, billable time and performance findings per person, for the last week. Totals only, and anyone can opt out.</p></div>
+      <div class="card"><div class="ico">🛡</div><h3>Admin rules</h3><p>List production databases demos must never replay on, switch AI on or off, and set one AI gateway for the team.</p></div>
+      <div class="card"><div class="ico">🪪</div><h3>Seat control</h3><p>See who is active, remove a lost laptop (its seat frees instantly), or hand the admin role to someone else.</p></div>
+      <div class="card"><div class="ico">🗂</div><h3>Shared workspaces</h3><p>The tabs for each client, saved once and opened by anyone on the team.</p></div>
+      <div class="card"><div class="ico">✅</div><h3>Guided setup</h3><p>A checklist walks the admin through inviting the team, protecting production and sharing the first demo.</p></div>
+    </div>
+  </section>
+
+  <!-- Innovation -->
+  <section class="block" id="why">
+    <div class="center">
+      <span class="eyebrow">Why Workbench</span>
+      <h2>Built differently, on purpose</h2>
+      <p class="sub">Most browser tools ask for your data. Workbench is designed so it doesn’t need it.</p>
+    </div>
+    <div class="grid six">
+      <div class="card"><div class="ico">🏠</div><h3>Local-first</h3><p>Snapshots, demos, time entries and settings live in your browser. No cookies or passwords are ever read or stored.</p></div>
+      <div class="card"><div class="ico">🔗</div><h3>Serverless sharing</h3><p>A demo share link contains the whole demo, compressed into the link itself. There is no copy on our servers to leak.</p></div>
+      <div class="card"><div class="ico">🛑</div><h3>Safety rail</h3><p>Demos check the live database, company and screen before every step, and stop instead of clicking the wrong thing in production.</p></div>
+      <div class="card"><div class="ico">🧹</div><h3>Redaction by default</h3><p>Emails, tokens, phone and VAT-like numbers are stripped before anything is stored, exported or sent to AI.</p></div>
+      <div class="card"><div class="ico">🔐</div><h3>Your session, your rights</h3><p>Odoo calls use your existing session on the same site, so Odoo’s own access rules always apply.</p></div>
+      <div class="card"><div class="ico">🧭</div><h3>Works on any Odoo</h3><p>A tiny detector recognises the Odoo web client on any domain, so self-hosted instances need no configuration.</p></div>
+    </div>
+  </section>
+
+  <!-- Audience -->
+  <section class="block">
+    <div class="center">
+      <span class="eyebrow">Who it’s for</span>
+      <h2>Made for the people who make Odoo work</h2>
+    </div>
+    <div class="who">
+      <div class="card"><h3>Developers</h3><p>Field names, record and XML IDs without developer mode, and slow-page diagnosis in a minute.</p></div>
+      <div class="card"><h3>Functional consultants</h3><p>Clean, repeatable demos with talk-track notes, without touching code.</p></div>
+      <div class="card"><h3>Odoo partners</h3><p>Faster delivery, accurate timesheets and a shared toolkit across the team.</p></div>
+      <div class="card"><h3>In-house teams</h3><p>Find and report performance problems in your own database.</p></div>
+    </div>
+  </section>
+
+  <!-- Get started -->
+  <section class="block" id="start">
+    <div class="center">
+      <span class="eyebrow">Get started</span>
+      <h2>Up and running in a minute</h2>
+    </div>
+    <div class="grid">
+      <div class="card"><div class="ico">📌</div><h3>1. Pin it</h3><p>Click the puzzle icon 🧩 in the toolbar and pin <b>Workbench for Odoo</b>.</p></div>
+      <div class="card"><div class="ico">🔑</div><h3>2. Open Odoo</h3><p>Log in (or reload a tab that was already open). A ⚙ button appears in the bottom-right corner.</p></div>
+      <div class="card"><div class="ico">⚡</div><h3>3. Open the panel</h3><p>Click ⚙ or press <b>Alt+Shift+O</b>. A 30-second tour starts; try <b>Inspect fields</b> first.</p></div>
+    </div>
+  </section>
+
+  <!-- Pricing -->
+  <section class="block" id="pricing">
+    <div class="center">
+      <span class="eyebrow">Pricing</span>
+      <h2>Start free. Upgrade when your team needs more.</h2>
+    </div>
+    <div id="period" hidden><button type="button" data-period="monthly" aria-pressed="true">Monthly</button><button type="button" data-period="yearly" aria-pressed="false">Yearly · 2 months free</button></div>
+    <div class="grid plans">
+      <div class="card"><span class="tag">Starter</span><div class="price">$0</div><p>For trying it on your own Odoo.</p>
+        <ul><li>Field inspector, record and XML IDs</li><li>One-click developer mode</li><li>Debug Watch, offline summary and report export</li><li>5 demos · 3 share links every 5 days</li><li>Time tracker and daily summary</li></ul>
+        <a class="btn ghost" style="margin:16px 0 0;font-size:14px;padding:8px 16px" href="https://chromewebstore.google.com/search/Workbench%20for%20Odoo" target="_blank" rel="noopener">Add to Chrome</a></div>
+      <div class="card featured"><span class="tag">Pro</span><div class="price" data-monthly="$6 <small>/ month</small>" data-yearly="$60 <small>/ year</small>">$6 <small>/ month</small></div><p>For developers who debug every day.</p>
+        <ul><li>Everything in Starter</li><li>Peak Performance live score and leak detection</li><li>AI diagnosis through your own gateway</li><li>Unlimited demos and share links</li><li>Workspaces</li><li>Priority support</li></ul></div>
+      <div class="card"><span class="tag">Team</span><div class="price" data-monthly="$20 <small>/ month</small>" data-yearly="$200 <small>/ year</small>">$20 <small>/ month</small></div><p>For partners and in-house teams of up to 5.</p>
+        <ul><li>Everything in Pro, for 5 people</li><li>Push tracked time to Odoo timesheets</li><li>Shared demo library and workspaces</li><li>Usage dashboard and admin rules</li><li>Guided team setup</li></ul></div>
+      <div class="card"><span class="tag">Enterprise</span><div class="price">Custom</div><p>For larger organisations.</p>
+        <ul><li>More than 5 people</li><li>SSO, advanced permissions and SLA on request</li><li>Custom integrations</li></ul>
+        <a class="btn ghost" style="margin:16px 0 0;font-size:14px;padding:8px 16px" href="mailto:thauram@proton.me?subject=Workbench%20Enterprise">Talk to us</a></div>
+    </div>
+    <p class="center" style="margin-top:28px"><a class="btn primary" id="buy-pro" href="https://whop.com/checkout/plan_Z7cXSvdowu5nC">Get Pro · $6/mo</a> <a class="btn ghost" id="buy-team" href="https://whop.com/checkout/plan_OKogs6k2IrSss">Get Team · $20/mo</a></p>
+    <p class="center" style="color:var(--muted);font-size:14px">Payments and invoices by Whop. Cancel any time from the extension’s Plan tab.</p>
+  </section>
+
+  <!-- FAQ -->
+  <section class="block" id="faq">
+    <div class="center"><span class="eyebrow">FAQ</span><h2>Questions, answered</h2></div>
+    <div style="max-width:760px;margin:0 auto">
+      <details><summary>Which Odoo versions and hostings work?</summary><p>Odoo 16, 17 and 18 on Odoo Online, Odoo.sh and self-hosted servers. Odoo 19 is detected and uses the same web client; it is in testing now.</p></details>
+      <details><summary>Does Workbench read my data or passwords?</summary><p>No. It never reads cookies, passwords or session tokens. Everything is stored locally in your browser, and text is redacted before it is stored. Only items you choose to share with your Team are stored on our server, for your team only.</p></details>
+      <details><summary>Why does Chrome show a “started debugging” bar?</summary><p>Performance checks use Chrome’s debugger on that one tab, and Chrome always shows this bar while it is attached. It disappears as soon as you stop the check.</p></details>
+      <details><summary>Can I use it on a production database?</summary><p>Yes, the inspector and performance checks only read. Demos are where mistakes happen, so the safety rail stops replay on the wrong database, and Team admins can mark production databases as protected.</p></details>
+      <details><summary>Which browsers are supported?</summary><p>Chrome 116 or later, plus Microsoft Edge and Brave, which run the same extension. Firefox doesn’t offer the debugger access performance checks need.</p></details>
+      <details><summary>How do Team seats work?</summary><p>Each person pastes the same Team key. Up to five browsers can hold a seat; pressing “Remove key”, or the admin removing a member, frees a seat immediately.</p></details>
+      <details><summary>Is Workbench made by Odoo?</summary><p>No. Workbench is an independent product and is not affiliated with or endorsed by Odoo S.A.</p></details>
+    </div>
+  </section>
+
+  <div class="cta">
+    <h2>Make your next Odoo demo the smooth one</h2>
+    <p>Free to start, no account needed. Install it from the Chrome Web Store in one click.</p>
+    <a class="btn primary" href="https://chromewebstore.google.com/search/Workbench%20for%20Odoo" target="_blank" rel="noopener">Add to Chrome, free</a>
+    <a class="btn ghost" href="/docs">Read the guides</a>
+  </div>
 
   <footer>
     <span>Local-first: no cookies or passwords are ever stored. Not affiliated with or endorsed by Odoo S.A.</span>
-    <span><a href="/docs">Help centre</a> · <a href="mailto:thauram@proton.me?subject=Workbench%20for%20Odoo">Contact the developer</a> · <a href="https://buymeacoffee.com/thaura" target="_blank" rel="noopener">☕ Buy me a coffee</a> · <a href="/privacy">Privacy policy</a></span>
+    <span class="links"><a href="/docs">Help centre</a><a href="mailto:thauram@proton.me?subject=Workbench%20for%20Odoo">Contact the developer</a><a href="https://buymeacoffee.com/thaura" target="_blank" rel="noopener">☕ Buy me a coffee</a><a href="/privacy">Privacy</a></span>
   </footer>
 </div>
 <script>
