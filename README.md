@@ -75,4 +75,4 @@ minimized, redacted payload only.
 
 ## Notes
 
-This project is designed for Odoo 16–20-compatible observation-first workflows. It never stores cookies or passwords and requires explicit user confirmation for writes.
+This project is designed for Odoo 11–20-compatible observation-first workflows. It never stores cookies or passwords and requires explicit user confirmation for writes.

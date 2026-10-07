@@ -41,7 +41,7 @@ TEAM
 
 Floating dock: a small draggable button on Odoo pages. Shortcuts: Alt+Shift+O (panel), Alt+Shift+D (debug).
 
-Works with Odoo 16, 17, 18, 19 and 20 (Online, Odoo.sh, self-hosted). Local-first: no cookies or passwords are ever stored.
+Works with Odoo 11 to 20 (Online, Odoo.sh, self-hosted). Local-first: no cookies or passwords are ever stored.
 Not affiliated with or endorsed by Odoo S.A.
 
 ## Single purpose
