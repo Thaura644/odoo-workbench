@@ -44,6 +44,8 @@ describe('normalizeOdooVersion', () => {
   it('reads current, Odoo Online and enterprise version strings', () => {
     expect(normalizeOdooVersion('19.0')).toBe('19');
     expect(normalizeOdooVersion('19.0+e')).toBe('19');
+    expect(normalizeOdooVersion('20.0')).toBe('20');
+    expect(normalizeOdooVersion('saas~19.2')).toBe('19');
     expect(normalizeOdooVersion('saas~18.4')).toBe('18');
     expect(normalizeOdooVersion('17.0-20240101')).toBe('17');
     expect(normalizeOdooVersion('master')).toBe('unknown');
