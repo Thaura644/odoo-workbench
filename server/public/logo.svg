@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Workbench for Odoo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8e5f83"/>
+      <stop offset="1" stop-color="#4f2f47"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="url(#bg)"/>
+  <path d="M58.07 31.54 L57.68 19.45 L70.32 19.45 L69.93 31.54 A33 33 0 0 1 82.76 36.85 L82.76 36.85 L91.04 28.03 L99.97 36.96 L91.15 45.24 A33 33 0 0 1 96.46 58.07 L96.46 58.07 L108.55 57.68 L108.55 70.32 L96.46 69.93 A33 33 0 0 1 91.15 82.76 L91.15 82.76 L99.97 91.04 L91.04 99.97 L82.76 91.15 A33 33 0 0 1 69.93 96.46 L69.93 96.46 L70.32 108.55 L57.68 108.55 L58.07 96.46 A33 33 0 0 1 45.24 91.15 L45.24 91.15 L36.96 99.97 L28.03 91.04 L36.85 82.76 A33 33 0 0 1 31.54 69.93 L31.54 69.93 L19.45 70.32 L19.45 57.68 L31.54 58.07 A33 33 0 0 1 36.85 45.24 L36.85 45.24 L28.03 36.96 L36.96 28.03 L45.24 36.85 A33 33 0 0 1 58.07 31.54 Z" fill="#fff"/>
+  <circle cx="64" cy="64" r="16" fill="url(#bg)"/>
+  <circle cx="64" cy="64" r="6.5" fill="#2bb5cf"/>
+  <circle cx="64" cy="64" r="11" fill="none" stroke="#2bb5cf" stroke-width="2" opacity=".55"/>
+</svg>

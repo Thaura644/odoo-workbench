@@ -77,6 +77,6 @@ Workbench needs host access so it works on any self-hosted Odoo without per-site
 - Support email: thauram@proton.me · Support/donations: https://buymeacoffee.com/thaura
 
 ## Assets checklist
-- [ ] Icon 128×128 (public/icons/128.png)
+- [x] Icon 128×128 (public/icons/128.png, from `node scripts/build-logo.mjs`)
 - [ ] 1–5 screenshots, 1280×800: dock on an Odoo form, Debug Watch issues, demo replay, MicroLog summary, Plan section
 - [ ] Small promo tile 440×280

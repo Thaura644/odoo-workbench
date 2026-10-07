@@ -16,7 +16,12 @@
   ],
   "action": {
     "default_title": "Open Workbench for Odoo",
-    "default_popup": "src/ui/popup/index.html"
+    "default_popup": "src/ui/popup/index.html",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png",
+      "48": "icons/48.png"
+    }
   },
   "background": {
     "service_worker": "src/background/serviceWorker.ts",
@@ -38,6 +43,7 @@
   ],
   "icons": {
     "16": "icons/16.png",
+    "32": "icons/32.png",
     "48": "icons/48.png",
     "128": "icons/128.png"
   },

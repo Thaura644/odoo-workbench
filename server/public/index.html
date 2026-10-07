@@ -7,7 +7,7 @@
 <meta name="description" content="The toolbox the Odoo web client never had: field inspector, performance checks, safe demo replay, time-to-timesheet tracking and a Team workspace. A Chrome extension for Odoo developers, consultants and partners.">
 <meta property="og:title" content="Workbench for Odoo">
 <meta property="og:description" content="Build, debug and demo Odoo faster and safer, and turn your working time into timesheets. All inside the Odoo web client.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23714b67'/><text x='50' y='66' font-size='50' text-anchor='middle' fill='white'>⚙</text></svg>">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
 <style>
 :root{--bg:#faf8fb;--fg:#1e1b2e;--muted:#5d5670;--card:#fff;--soft:#f3eef2;--line:#e7e1ea;--brand:#714b67;--brand-2:#875a7b;--accent:#0e7490;--ok:#15803d;--warn:#b45309;--bad:#b91c1c;--panel:#0f172a;--panel-2:#1e293b;--panel-fg:#e2e8f0;--panel-muted:#94a3b8}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121018;--fg:#ece8f1;--muted:#a59db3;--card:#1b1823;--soft:#221e2c;--line:#2c2736;--brand:#b07aa1;--brand-2:#c792b8;--accent:#22a5c3;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171}}
@@ -19,7 +19,7 @@ a{color:var(--brand)}
 .wrap{max-width:1120px;margin:0 auto;padding:0 16px}
 header.top{display:flex;align-items:center;justify-content:space-between;padding:18px 0;gap:12px;flex-wrap:wrap}
 .logo{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--fg);text-decoration:none}
-.logo span{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--brand);color:#fff}
+.logo img{display:block;border-radius:9px}
 nav a{color:var(--muted);text-decoration:none;margin-left:18px;font-size:14px}
 nav a:hover{color:var(--brand)}
 .btn{display:inline-block;padding:12px 22px;border-radius:999px;font-weight:600;text-decoration:none;margin:4px;border:0;font-size:16px;cursor:pointer}
@@ -150,7 +150,7 @@ footer .links a{margin-right:14px}
 <body>
 <div class="wrap">
   <header class="top">
-    <a class="logo" href="/"><span>⚙</span> Workbench for Odoo</a>
+    <a class="logo" href="/"><img src="/logo.svg" alt="" width="34" height="34"> Workbench for Odoo</a>
     <nav><a href="#features">Features</a><a href="#why">Why Workbench</a><a href="#team">Team</a><a href="#pricing">Pricing</a><a href="/docs">Help</a></nav>
   </header>
 
@@ -172,7 +172,7 @@ footer .links a{margin-right:14px}
     <div class="mock" aria-hidden="true">
       <div class="float a"><b>Hover any field</b><code>partner_id</code> · many2one</div>
       <div class="panel">
-        <div class="bar"><b><i>⚙</i> Workbench</b><span class="pill">Team</span></div>
+        <div class="bar"><b><img src="/logo.svg" alt="" width="24" height="24" style="border-radius:6px"> Workbench</b><span class="pill">Team</span></div>
         <div class="tabs"><span>🏠<br>Home</span><span class="on">🐞<br>Debug</span><span>🎬<br>Demo</span><span>⏱<br>Time</span><span>👥<br>Team</span><span>⭐<br>Plan</span></div>
         <div class="report">Report: <span>Copy</span><span>⬇ .md</span><span>⬇ .json</span></div>
         <div class="tiles">

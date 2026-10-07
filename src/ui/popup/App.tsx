@@ -158,7 +158,7 @@ function MainPopup() {
   return (
     <main className="w-72 bg-slate-900 p-4 text-slate-100">
       <div className="mb-3 flex items-center justify-between">
-        <h1 className="text-lg font-semibold">Workbench</h1>
+        <h1 className="flex items-center gap-2 text-lg font-semibold"><img src="/icons/48.png" alt="" className="h-6 w-6 rounded-md" />Workbench</h1>
         <span className={`rounded-full px-2 py-1 text-xs ${tier !== 'free' ? 'bg-brand-500/30 text-brand-100' : 'bg-slate-700/60 text-slate-300'}`}>
           {TIER_LABEL[tier]}
         </span>

@@ -446,7 +446,7 @@ export function SidePanelApp() {
       <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-950/95 backdrop-blur">
         <div className="flex items-center justify-between px-4 pb-2 pt-3">
           <div className="flex items-center gap-2">
-            <span className="grid h-7 w-7 place-items-center rounded-full bg-brand-500 text-sm" aria-hidden>⚙</span>
+            <img src="/icons/48.png" alt="" className="h-7 w-7 rounded-lg" />
             <h1 className="text-base font-semibold">Workbench</h1>
           </div>
           <div className="flex items-center gap-2">
